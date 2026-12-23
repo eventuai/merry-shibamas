@@ -1438,7 +1438,7 @@ const game = { state: 'load', t: 0, round: 1, score: 0, kicks: KICKS, hits: 0, c
 let best = 0; try { best = +localStorage.getItem('shiba-kick-best') || 0; } catch {}
 let first; // the first dog, while the second is being moved in its place
 let friend = null; // a second dog, black, for company on the start screen: a dog with its own { pose, goal, glance }. game.theirs: it left the latest gift
-let shiba, tuning = '', orbit = 0, tilt = 0; // tuning: the editor is open on 'face' or 'body'; orbit, tilt: the dragged camera angles, there and on the menu screens
+let shiba, tuning = '', orbit = 0, tilt = 0, zoom = 1; // tuning: the editor is open on 'face' or 'body'; orbit, tilt: the dragged camera angles, there and on the menu screens; zoom: how far back the camera is pinched on the menu screens
 
 const PAW = '<svg viewBox="0 0 24 24" class="size-6 drop-shadow" fill="currentColor"><ellipse cx="12" cy="16.2" rx="5.6" ry="4.6"/><ellipse cx="4.6" cy="10.6" rx="2.2" ry="2.9"/><ellipse cx="9.2" cy="5.8" rx="2.2" ry="3"/><ellipse cx="14.8" cy="5.8" rx="2.2" ry="3"/><ellipse cx="19.4" cy="10.6" rx="2.2" ry="2.9"/></svg>';
 function hud() {
@@ -1814,7 +1814,7 @@ let snap = true;
 const waiting = () => ['title', 'over'].includes(game.state);
 function frameCamera(dt) {
   if (!tuning && !waiting()) { // playing: swing back to the normal view
-    const back = Math.exp(-dt * 4); orbit = Math.atan2(Math.sin(orbit), Math.cos(orbit)) * back; tilt *= back;
+    const back = Math.exp(-dt * 4); orbit = Math.atan2(Math.sin(orbit), Math.cos(orbit)) * back; tilt *= back; zoom = lerp(1, zoom, back);
   }
   const wide = camera.aspect > 1, tanV = Math.tan(rad(camera.fov / 2)), tanH = tanV * camera.aspect;
   const close = ['title', 'rise', 'load', 'over', 'lose'].includes(game.state);
@@ -1825,7 +1825,7 @@ function frameCamera(dt) {
     eyeTo.set(lookTo.x - Math.cos(orbit) * flat, lookTo.y + Math.sin(rise) * d, lookTo.z + Math.sin(orbit) * flat);
   } else if (close) {
     const { back, room } = game, done = ['lose', 'over'].includes(game.state), x = done ? shiba.dog.position.x : game.view[0] - .35 * (1 - back), z = done ? 0 : game.view[1]; // stays put while the dog strolls
-    const d = Math.max(.72 / tanH, .5 / tanV) * (1 + .6 * back) * room;
+    const d = Math.max(1, Math.max(.72 / tanH, .5 / tanV) * (1 + .6 * back) * room * zoom); // never pinched right into the dog
     lookTo.set(x - (wide ? .22 - .1 * back : 0), wide ? .27 : .12, z);
     eyeTo.set(x - .35 * d, .27 + d * .13, z + d);
     // turn the whole view around the dog by the dragged angles, so it keeps its place on screen
@@ -1841,7 +1841,7 @@ function frameCamera(dt) {
     }
     lookTo.copy(mid); eyeTo.copy(mid).addScaledVector(out, d);
   }
-  const k = snap ? 1 : 1 - Math.exp(-dt * (tuning || Math.abs(orbit) + Math.abs(tilt) > .01 ? 9 : 2.6)); snap = false;
+  const k = snap ? 1 : 1 - Math.exp(-dt * (tuning || Math.abs(orbit) + Math.abs(tilt) + Math.abs(zoom - 1) > .01 ? 9 : 2.6)); snap = false;
   const arm = eye.clone().sub(look), to = eyeTo.clone().sub(lookTo), from = angleOf(arm.x, arm.z); // swings round in an arc, never through the dog
   const [ax, az] = toward(from + wrap(angleOf(to.x, to.z) - from) * k, lerp(Math.hypot(arm.x, arm.z), Math.hypot(to.x, to.z), k));
   look.lerp(lookTo, k); eye.set(look.x + ax, look.y + lerp(arm.y, to.y, k), look.z + az);
@@ -1872,12 +1872,24 @@ function aimAt(e) {
   if (game.step === 2) game.angle = clamp(grip.angle + (grip.y - e.clientY) * .16, LO, HI); else game.turn = clamp(grip.turn - (e.clientX - grip.x) * .0022, -TURN, TURN);
 }
 const view = $('view');
+const fingers = new Map(); // where each finger or the mouse is held down
+const spread = () => { const [a, b] = fingers.values(); return Math.hypot(a.x - b.x, a.y - b.y); };
+for (const type of ['pointerup', 'pointercancel']) view.addEventListener(type, e => fingers.delete(e.pointerId));
 view.addEventListener('pointerdown', e => {
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (tuning || waiting()) view.setPointerCapture(e.pointerId);
   if (game.state !== 'aim' || !e.isPrimary || e.button) return;
   unlockAudio(); view.setPointerCapture(e.pointerId); game.aiming = true; grip = { x: e.clientX, y: e.clientY, angle: game.angle, turn: game.turn };
 });
-view.addEventListener('pointermove', e => { if ((tuning || waiting()) && e.buttons) { orbit += e.movementX * .008; tilt = clamp(tilt + e.movementY * .008, -.9, 1.3); if (tuning === 'face') orbit = clamp(orbit, -1.7, 1.7); } if (game.aiming && e.isPrimary) aimAt(e); });
+view.addEventListener('pointermove', e => {
+  if (fingers.has(e.pointerId)) {
+    const pinching = fingers.size === 2, from = pinching && spread();
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinching && waiting() && !tuning) { zoom = clamp(zoom * from / Math.max(1, spread()), .35, 1.4); return; } // two fingers zoom, one turns the view
+  }
+  if ((tuning || waiting()) && e.buttons) { orbit += e.movementX * .008; tilt = clamp(tilt + e.movementY * .008, -.9, 1.3); if (tuning === 'face') orbit = clamp(orbit, -1.7, 1.7); }
+  if (game.aiming && e.isPrimary) aimAt(e);
+});
 view.addEventListener('pointerup', e => { if (game.aiming && e.isPrimary) { aimAt(e); settle(); } });
 view.addEventListener('pointercancel', () => { game.aiming = false; game.power = 0; });
 addEventListener('keydown', e => {
