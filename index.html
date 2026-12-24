@@ -1906,9 +1906,10 @@ addEventListener('keyup', e => {
 });
 
 /* ───────────────────────── Fast mode ───────────────────────── */
+const PHONE = Math.min(screen.width, screen.height) < 600; // small but very sharp screens: twice the resolution still draws no more pixels than a laptop
 function applyQuality() {
   const q = QUALITY[level];
-  renderer.setPixelRatio(Math.min(devicePixelRatio, q.ratio));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, q.ratio * (PHONE ? 2 : 1)));
   sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null;
   blades.geometry.instanceCount = q.blades; lawnU.uWide.value = q.wide;
   for (const d of friend ? [shiba, friend] : [shiba]) d.fur.forEach((m, i) => { m.geometry = coat(q.mesh); m.visible = i === 0 || i % q.skipFur === q.skipFur - 1; });
@@ -2041,8 +2042,8 @@ setTimeout(() => { // let the page paint before the sculpting work
   let last = performance.now(), slow = 0;
   renderer.setAnimationLoop(now => {
     const ms = now - last, dt = clamp(ms / 1000, 0, .033); last = now;
-    slow = ms > 24 && ms < 200 ? slow + 1 : Math.max(0, slow - 1); // drop resolution if frames keep running late
-    if (slow > 30 && renderer.getPixelRatio() > .8) { renderer.setPixelRatio(renderer.getPixelRatio() * .8); slow = 0; }
+    slow = ms > (PHONE ? 40 : 24) && ms < 200 ? slow + 1 : Math.max(0, slow - 1); // drop resolution if frames keep running late (iPhones in Low Power Mode always run at 33 ms)
+    if (slow > 30 && renderer.getPixelRatio() > (PHONE ? 1.7 : .8)) { renderer.setPixelRatio(renderer.getPixelRatio() * .8); slow = 0; }
     lawnU.uTime.value = now / 1000;
     frameCamera(dt); update(dt, now / 1000);
     renderer.render(scene, camera);
