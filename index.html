@@ -488,9 +488,11 @@ function weigh(x, y, z) { // four strongest bones at a point of the skin
 }
 
 // Bandana: pink flag on one side, small green one on the other, draped over the sculpture.
-function buildBandana() {
+// Collars for the pack, one each: the colours of the two halves.
+const COLLARS = [['#d42a34', '#fff1dc'], ['#23408e', '#f2b632'], ['#f5cf3a', '#3f7fd0'], ['#7a3fa8', '#c9a6e8'], ['#f07a24', '#1f8a8a'], ['#25b5b0', '#f4f4ee'], ['#1f7d3f', '#d42a34'], ['#f4f4ee', '#2b2b33'], ['#5fb4f0', '#f58ab0'], ['#9fce3a', '#5a2f86']];
+function buildBandana([front, back, seam] = ['#ee87a6', '#4f8f76', '#c25a7c']) {
   const U = seg(96, 38), W = seg(14), pos = [], col = [], si = [], sw = [], idx = [], axis = V(COLLAR.ax, COLLAR.ay, 0).normalize(), side = V(0, 0, 1), up = V(-axis.y, axis.x, 0);
-  const pink = new THREE.Color('#ee87a6'), green = new THREE.Color('#4f8f76'), stitch = new THREE.Color('#c25a7c'), c = new THREE.Color();
+  const one = new THREE.Color(front), two = new THREE.Color(back), stitch = seam ? new THREE.Color(seam) : one.clone().multiplyScalar(.55), c = new THREE.Color();
   for (let i = 0; i <= U; i++) {
     const a = i / U * Math.PI * 2;
     const { dp, dg, w } = cloth(a);
@@ -502,7 +504,7 @@ function buildBandana() {
       const hang = Math.max(0, -f('collar', .04)) * (1 - Math.cos(a)) / 2; // a loose one rests on the nape and hangs off the throat
       q.addScaledVector(dir, hang + clothGap(q.x, q.y) + v * .006 + Math.sin(a * 9 + v * 3) * .0025 * (.3 + v));
       pos.push(...warp([q.x, q.y, q.z]));
-      c.copy(dg > 0 ? green : pink); if (dp > .04 && w * (1 - v) < .012 && w * (1 - v) > .005) c.lerp(stitch, .6);
+      c.copy(dg > 0 ? two : one); if (dp > .04 && w * (1 - v) < .012 && w * (1 - v) > .005) c.lerp(stitch, .6);
       col.push(c.r, c.g, c.b);
       if (i < U && j < W) { const n = i * (W + 1) + j; idx.push(n, n + 1, n + W + 1, n + 1, n + W + 2, n + W + 1); }
     }
@@ -644,7 +646,10 @@ function pebbles() {
   return pebbleTex;
 }
 
-function buildDog(black = false) {
+// Coats: what the orange fur is multiplied by (red, green, blue). The white fur stays white.
+const COATS = { red: [1, 1, 1], black: [.07, .09, .16], cream: [1.45, 2.6, 5.6], sesame: [.6, .62, .7], chocolate: [.26, .2, .22], silver: [.5, 1, 3] };
+let lips; // the line of the lips: slow to work out, and the same for every dog until the face changes
+function buildDog(dye = 'red', collar) {
   sculpt();
   const dog = new THREE.Group(), bones = {};
   for (const b of BONES) { bones[b] = new THREE.Bone(); bones[b].name = b; }
@@ -662,12 +667,12 @@ function buildDog(black = false) {
     const shell = { value: i / SHELLS };
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, envMapIntensity: .55, alphaToCoverage: true });
     m.onBeforeCompile = s => {
-      s.uniforms.uShell = shell; s.uniforms.uBlack = { value: +black }; s.uniforms.uNoise = { value: tex };
+      s.uniforms.uShell = shell; s.uniforms.uDye = { value: V(...COATS[dye]) }; s.uniforms.uNoise = { value: tex };
       s.vertexShader = `attribute float furLen, furTip; varying float vTip; attribute vec3 comb; uniform float uShell; varying vec3 vRest; varying float vLen;\n` + s.vertexShader
         .replace('#include <begin_vertex>', `vec3 transformed = position + (normal * uShell * .8 + comb * uShell * uShell * 1.15) * furLen; vRest = position; vLen = furLen; vTip = furTip;`);
-      s.fragmentShader = `uniform float uShell, uBlack; uniform highp sampler3D uNoise; varying vec3 vRest; varying float vLen, vTip;\n` + s.fragmentShader
+      s.fragmentShader = `uniform float uShell; uniform vec3 uDye; uniform highp sampler3D uNoise; varying vec3 vRest; varying float vLen, vTip;\n` + s.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
-          diffuseColor.rgb *= mix(vec3(1.), vec3(.07, .09, .16), uBlack * smoothstep(.3, .6, (diffuseColor.r - diffuseColor.b) / max(diffuseColor.r, .001))); // only the orange fur turns black
+          diffuseColor.rgb = mix(diffuseColor.rgb, min(diffuseColor.rgb * uDye, diffuseColor.r * uDye.r * vec3(1., .98, .95)), smoothstep(.3, .6, (diffuseColor.r - diffuseColor.b) / max(diffuseColor.r, .001))); // only the orange fur changes, and never to blue
           float strand = texture(uNoise, vRest * 9.5).r, tuft = texture(uNoise, vRest * 1.6).r;
           float a = (strand - uShell * .96) / max(fwidth(strand), .02) + .5;
           if (uShell > 0. && (a < .05 || vLen < .0012)) discard;
@@ -730,7 +735,7 @@ function buildDog(black = false) {
     hole.scale.set(.002, .0024 * wide, .0034 * wide).multiplyScalar(ns); hole.rotation.x = s * .5; pin(hole, V(nx + hx * .0135 * ns, .523 + hy * .0135 * ns, hz * .0175 * ns));
   }
   const lipTall = 1 + f('lipSize', FACE.lipSize > 0 ? .5 : .7), lipDeep = .3 * (1 + f('lipThick', FACE.lipThick > 0 ? 2.5 : .7));
-  const rims = { 1: lipLine(1), [-1]: lipLine(-1) };
+  const rims = lips ??= { 1: lipLine(1), [-1]: lipLine(-1) };
   for (const [up, bone] of [[1, 'head'], [-1, 'jaw']]) { // black lips; the lower one moves with the jaw
     const outward = q => V(q.x - .37, 0, q.z).normalize();
     const tuck = (q, u) => q.clone().addScaledVector(outward(q), -.0035).add(V(0, -u * .0012, 0)); // sit just inside the rim
@@ -765,7 +770,7 @@ function buildDog(black = false) {
   bones.tail1.scale.setScalar(1 + f('tailSize', .25));
   for (const b of ['tail2', 'tail3', 'tail4']) bones[b].rotation.z = -f('tailCurl', .5);
 
-  const bandana = buildBandana(); bandana.bind(skeleton, new THREE.Matrix4()); dog.add(bandana);
+  const bandana = buildBandana(collar); bandana.bind(skeleton, new THREE.Matrix4()); dog.add(bandana);
 
   dog.rotation.y = Math.PI; // faces -x in the world, kicks toward +x
   scene.add(dog);
@@ -1430,7 +1435,7 @@ party.children.forEach(o => o.frustumCulled = !o.isPoints); scene.add(party);
 let evening = 1; // 1 = dusk with everything lit, 0 = plain daylight for playing and editing
 const DAY = new THREE.Color('#fff0d2'), DUSK = new THREE.Color('#ffd9b0'), HAZY = new THREE.Color(HAZE);
 function layParty(x, z) { // around the middle of the view, turned so that the camp is straight ahead
-  party.position.set(x, 0, z); party.rotation.y = angleOf(-.35, 1) + orbit + game.az + Math.PI - angleOf(camp.position.x, camp.position.z);
+  party.position.set(x, 0, z); party.rotation.y = ahead() - angleOf(camp.position.x, camp.position.z);
 }
 function stepParty(dt, t) {
   const on = waiting() && !tuning;
@@ -1602,6 +1607,7 @@ const KICKS = 5, HIT = .17, NEED = 50;
 const game = { state: 'load', t: 0, round: 1, score: 0, kicks: KICKS, hits: 0, cover: 0, angle: 45, power: 0, fired: 0, first: 0, aiming: false };
 let best = 0; try { best = +localStorage.getItem('shiba-kick-best') || 0; } catch {}
 let first; // the first dog, while the second is being moved in its place
+let pack = []; // more dogs like friend, in all colours, roaming the lawn behind these two
 let friend = null; // a second dog, black, for company on the start screen: a dog with its own { pose, goal, glance }. game.theirs: it left the latest gift
 let shiba, tuning = '', orbit = 0, tilt = 0, zoom = 1; // tuning: the editor is open on 'face' or 'body'; orbit, tilt: the dragged camera angles, there and on the menu screens; zoom: how far back the camera is pinched on the menu screens
 
@@ -1621,7 +1627,7 @@ function toast(s, ms = 1300) {
 function go(state) { game.state = state; game.t = 0; game.step = 1; } // aiming goes in three steps: 1 = direction, 2 = height, 3 = power
 
 function shiftWorld(dx, dz) { // everything together, camera and all: nothing looks any different
-  for (const p of [shiba.dog.position, ...(friend ? [friend.dog.position] : []), poo.position, eye, look, camera.position, lawn.position, party.position, ...relics.map(r => r.o.position), ...fallen.map(c => c.p), ...strands.map(c => c.p), ...ribbons.map(c => c.p), ...sparks.map(c => c.p)]) { p.x += dx; p.z += dz; }
+  for (const p of [shiba.dog.position, ...company().map(d => d.dog.position), poo.position, eye, look, camera.position, lawn.position, party.position, ...relics.map(r => r.o.position), ...fallen.map(c => c.p), ...strands.map(c => c.p), ...ribbons.map(c => c.p), ...sparks.map(c => c.p)]) { p.x += dx; p.z += dz; }
   const tile = 160 / 110; lawn.position.x %= tile; lawn.position.z %= tile; // the ground's pattern repeats, so it never runs out
   for (const l of litter) { l.x += dx; l.z += dz; }
   for (const v of [lawnU.uShift.value, lawnU.uMid.value]) { v.x += dx; v.y += dz; }
@@ -1764,23 +1770,29 @@ function walk(turn, v, dt) { // steps and turns together, slowing down for sharp
   pose.stride += (step + Math.abs(spin) * .1) / .34;
 }
 const lying = () => [[game.home, game.homeZ], ...litter.filter(l => !l.going).map(l => [l.x, l.z])]; // where everything on the grass is
+const company = () => friend ? [friend, ...pack] : pack, others = () => [first, ...company()].filter(d => d !== shiba).flatMap(body); // everyone but the first dog; everyone but the one being moved
 const area = () => (friend ? 1.1 : .85) * Math.sqrt(1 + litter.length / 20); // how far from the middle it wanders: further as the lawn fills up
 function goAgain(who, other) { // time for another one? They take turns, unless the one whose turn it is takes too long. Only where there is a free spot
   if (other?.goal?.again) return false;
   const { position: p, rotation } = shiba.dog, back = .35 - .072 * pose.walk; // allowing for the last steps as it stops
   const x = p.x - Math.cos(rotation.y) * back, z = p.z + Math.sin(rotation.y) * back;
-  return game.t > game.due + (friend && (who === friend) === game.theirs ? 8 : 0) && Math.hypot(x - game.view[0], z) < area() && lying().every(([a, b]) => Math.hypot(a - x, b - z) > .26) && body(shiba === friend ? first : friend).every(([a, b]) => Math.hypot(a - x, b - z) > .35);
+  return game.t > game.due + (friend && (who === friend) === game.theirs ? 8 : 0) && Math.hypot(x - game.view[0], z) < area() && lying().every(([a, b]) => Math.hypot(a - x, b - z) > .26) && others().every(([a, b]) => Math.hypot(a - x, b - z) > .35);
 }
-const body = d => d ? [.3, .1, -.1, -.25].map(k => { const [x, z] = toward(d.dog.rotation.y, k); return [d.dog.position.x + x, d.dog.position.z + z, .12]; }) : []; // points along another dog to keep clear of, with extra room
+const body = d => [.3, .1, -.1, -.25].map(k => { const [x, z] = toward(d.dog.rotation.y, k); return [d.dog.position.x + x, d.dog.position.z + z, .12]; }); // points along another dog to keep clear of, with extra room
+const ahead = () => angleOf(-.35, 1) + orbit + game.az + Math.PI; // which way the camera looks on the waiting screens
+function yard() { // where the pack roams: behind the first two, among the trees. [middle, size]
+  const [x, z] = toward(ahead(), 3.9); return [[game.view[0] + x, game.view[1] + z], 2.7];
+}
+const trunks = () => trees.map(m => { const { x, z } = m.getWorldPosition(V()); return [x, z, .5]; }); // with room for the presents
 const MOST = Math.PI / 6; // never turns more than 30° at a time
-function bestTurn(x, z, face, wish, depth = 6, near = lying().filter(([a, b]) => Math.hypot(a - x, b - z) < 1.3), edge = area()) { // as near to the wished-for turn as it can, looking a few stretches ahead to keep clear of everything on the grass and stay in view. Returns [cost, turn]
+function bestTurn(x, z, face, wish, depth = 6, near = lying().filter(([a, b]) => Math.hypot(a - x, b - z) < 1.3), edge = area(), mid = game.view) { // as near to the wished-for turn as it can, looking a few stretches ahead to keep clear of everything on the grass and stay in view. Returns [cost, turn]
   let best = [Infinity, 0];
   for (const turn of depth === 6 ? [wish, -MOST, -MOST / 2, 0, MOST / 2, MOST] : [0, -MOST, MOST]) {
     const to = face + turn, nx = x + (Math.cos(face) + Math.cos(to)) * .075, nz = z - (Math.sin(face) + Math.sin(to)) * .075;
-    let cost = (depth === 6 ? Math.abs(turn - wish) * 2 : 0) + Math.max(0, Math.hypot(nx + Math.cos(to) * .15 - game.view[0], nz - Math.sin(to) * .15) - edge) * 12;
+    let cost = (depth === 6 ? Math.abs(turn - wish) * 2 : 0) + Math.max(0, Math.hypot(nx + Math.cos(to) * .15 - mid[0], nz - Math.sin(to) * .15 - mid[1]) - edge) * 12;
     for (const [a, b, more = 0] of near) for (const [along, room] of [[.36, .13], [.2, .2], [0, .2], [-.2, .2]]) // nose, chest, middle, hind legs
       cost += Math.max(0, room + more - Math.hypot(nx + Math.cos(to) * along - a, nz - Math.sin(to) * along - b)) * 250;
-    if (depth > 1 && cost < best[0]) cost += bestTurn(nx, nz, to, 0, depth - 1, near, edge)[0];
+    if (depth > 1 && cost < best[0]) cost += bestTurn(nx, nz, to, 0, depth - 1, near, edge, mid)[0];
     if (cost < best[0]) best = [cost, turn];
   }
   return best;
@@ -1804,12 +1816,13 @@ function watch(who, other, dt) { // stays put, looking at the other one
   pose.walk = lerp(pose.walk, 0, 1 - Math.exp(-dt * 5)); if (pose.walk < .02) pose.walk = 0;
   pose.lookTo = clamp(bearing(other.dog.position.x, other.dog.position.z) / 1.25, -1, 1); pose.nodTo = 0; if (!who.goal?.rests) who.goal = null;
 }
-function amble(who, dt) { // one stretch after another, keeping clear of the other dog
+function amble(who, dt) { // one stretch after another, keeping clear of the other dogs
   const { dog } = shiba, to = who.goal;
   if (!to || to.gone >= to.far && to.rest <= 0) {
     const side = (to?.side ?? 1) * (rand() < .3 ? -1 : 1); // bears one way for a few steps, then the other
-    const { x, z } = dog.position, near = [...lying(), ...body(shiba === friend ? first : friend)].filter(([a, b]) => Math.hypot(a - x, b - z) < 1.3);
-    const turn = bestTurn(x, z, dog.rotation.y, side * rand(MOST), 6, near)[1];
+    const { x, z } = dog.position, roams = pack.includes(who), [mid, edge] = roams ? yard() : [game.view, area()], near = [...lying(), ...others(), ...(roams ? trunks() : [])].filter(([a, b]) => Math.hypot(a - x, b - z) < 1.3);
+    const turn = bestTurn(x, z, dog.rotation.y, side * rand(MOST), 6, near, edge, mid)[1];
+    who.hurry = roams ? 1 + 3 * clamp(Math.hypot(x - mid[0], z - mid[1]) - edge - .3, 0, 1) : 1; // left behind when the view turned: runs to catch up
     who.goal = { side, from: dog.rotation.y, turn, gone: 0, far: .15, rest: 0 };
     if (rand() < .07) { // stop at the end of this stretch
       const what = rand();
@@ -1820,7 +1833,7 @@ function amble(who, dt) { // one stretch after another, keeping clear of the oth
     if (!going) to.rest -= dt;
     pose.walk = lerp(pose.walk, going ? 1 : 0, 1 - Math.exp(-dt * (going ? 3.5 : 5))); // eases into its stride, and out of it
     if (pose.walk < .02 && !going) pose.walk = 0;
-    const v = .36 * pose.walk;
+    const v = .36 * pose.walk * (who.hurry ?? 1);
     if (going) { to.gone += v * dt; dog.rotation.y = to.from + to.turn * Math.min(1, to.gone / to.far); } // turns at a steady rate as it goes
     walk(0, v, dt);
   }
@@ -1829,36 +1842,48 @@ function placeFriend() { // beside the first dog on the side away from the camer
   const { position: p } = shiba.dog, az = angleOf(-.35, 1) + orbit, [x, z] = toward(az - Math.PI * .62, 1);
   friend.dog.position.set(p.x + x, 0, p.z + z); friend.dog.rotation.y = az + .9;
 }
-function stepFriend(dt, t) {
-  if (!friend) return;
-  friend.dog.visible = !tuning;
+function thinPack() { // two of the pack leave for good, those out of sight first
+  const go = [...pack].sort((a, b) => a.dog.visible - b.dog.visible).slice(0, 2); pack = pack.filter(d => !go.includes(d)); go.forEach(discard);
+}
+function placePack() {
+  const [[mx, mz], size] = yard(), spots = trunks().map(([x, z]) => [x, z, .9]);
+  for (const d of pack) for (let i = 0; i < 400; i++) {
+    const [x, z] = toward(rand(7), size * Math.sqrt(rand())), room = .8 - i * .001;
+    if (spots.some(([a, b, r]) => Math.hypot(mx + x - a, mz + z - b) < Math.min(r, room))) continue;
+    d.dog.position.set(mx + x, 0, mz + z); d.dog.rotation.y = rand(7); spots.push([mx + x, mz + z, .8]); break;
+  }
+}
+function stepOther(who, dt, t) { // the second dog, or one of the pack
+  const seen = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const { late = 1.7 } = who, inPack = pack.includes(who);
+  who.dog.visible = !tuning && (!inPack || seen.intersectsSphere(new THREE.Sphere(who.dog.position, .6)) && camera.position.distanceTo(who.dog.position) > 1.3); // the pack is only drawn in view, and never right up against the camera
   if (tuning) return;
-  first = shiba; const firstPose = pose, p = friend.dog.position, home = game.state === 'title';
-  shiba = friend; pose = friend.pose; // everything below moves the second dog
-  const { goal } = friend;
-  if (home) pose.squat = theirGo() ? squatNow() : 0;
+  first = shiba; const firstPose = pose, p = who.dog.position, home = game.state === 'title';
+  shiba = who; pose = who.pose; // everything below moves the second dog
+  const { goal } = who;
+  if (inPack) pose.squat = 0;
+  else if (home) pose.squat = theirGo() ? squatNow() : 0;
   else if (!game.theirs || game.drop > 1.2) pose.squat = Math.max(0, pose.squat - dt * 1.2); // finishes first
-  rest(friend, home, dt);
+  rest(who, home, dt);
   if (!home && (pose.squat || pose.sit || pose.lie)) pose.walk = 0;
   else if (!home) { // the game is on: runs off to the side, out of the picture
     const { az } = game.shotFrom, [rx, rz] = toward(az + Math.PI / 2, 1), side = Math.sign(p.x * rx + p.z * rz) || 1, far = Math.hypot(p.x, p.z) || 1;
     pose.walk = lerp(pose.walk, 1, 1 - Math.exp(-dt * 6)); pose.lookTo = pose.nodTo = 0;
-    walk(wrap(angleOf(rx * side + p.x / far * .35, rz * side + p.z / far * .35) - friend.dog.rotation.y), 1.3 * pose.walk, dt);
-  } else if (game.t < 5) {
-    if (!theirGo()) watch(friend, first, dt);
+    walk(wrap(angleOf(rx * side + p.x / far * .35, rz * side + p.z / far * .35) - who.dog.rotation.y), 1.3 * pose.walk, dt);
+  } else if (game.t < 5 && !inPack) {
+    if (!theirGo()) watch(who, first, dt);
   } else {
-    stroll(friend, game, dt);
-    if ((friend.glance -= dt) < 0) { pose.lookTo = rand(-.9, .9); pose.nodTo = rand(-.22, .16); friend.glance = rand(1.1, 2.8); }
+    inPack ? amble(who, dt) : stroll(who, game, dt);
+    if ((who.glance -= dt) < 0) { pose.lookTo = rand(-.9, .9); pose.nodTo = rand(-.22, .16); who.glance = rand(1.1, 2.8); }
   }
-  pose.sniff = lerp(pose.sniff, home && game.t > 5 && goal?.sniff && goal.gone >= goal.far && goal.rest > .8 ? 1 : 0, 1 - Math.exp(-dt * 4));
-  for (const [a, b] of body(friend)) for (const [c, d] of body(first)) { // should they still meet, this one gives way
+  pose.sniff = lerp(pose.sniff, home && (inPack || game.t > 5) && goal?.sniff && goal.gone >= goal.far && goal.rest > .8 ? 1 : 0, 1 - Math.exp(-dt * 4));
+  for (const [a, b] of body(who)) for (const [c, d] of inPack ? others() : body(first)) { // should they still meet, this one gives way
     const gap = Math.hypot(a - c, b - d), by = Math.max(0, .26 - gap) * Math.min(1, dt * 6) / (gap || 1);
     p.x += (a - c) * by; p.z += (b - d) * by;
   }
-  applyPose(friend, t + 1.7, dt); // out of step with the first one's blinking and breathing
+  applyPose(who, t + late, dt); // out of step with the first one's blinking and breathing
   shiba = first; pose = firstPose;
-  const seen = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  if (!home && !seen.intersectsSphere(new THREE.Sphere(p, .6))) { discard(friend); friend = null; }
+  if (!home && !seen.intersectsSphere(new THREE.Sphere(p, .6))) { discard(who); if (inPack) pack = pack.filter(d => d !== who); else friend = null; }
 }
 function trotToSpot(dt) { // to the spot it kicks from, then round to face its way. True once it's there
   const { dog } = shiba, p = dog.position, left = Math.hypot(p.x, p.z), near = game.there ? wrap(game.face + Math.PI - dog.rotation.y) : bearing(0, 0);
@@ -1874,7 +1899,7 @@ let glanceIn = 4.8, hushIn = 6; // seconds until the dog next turns its head, an
 const MID = new THREE.Vector2(1.1, 0); // where the grass is thickest
 const hasKeys = matchMedia('(hover: hover)').matches; // most likely a computer, so the hint mentions the keys
 function update(dt, t) {
-  game.t += dt;
+  game.t += dt; first = shiba;
   const { dog } = shiba;
   if (game.next && game.t >= 0) { // squatted down again: the start-screen routine runs over from the top
     leaveBehind(); Object.assign(game, game.next, { next: null, drop: -1 }); nextSurprise(); introduce();
@@ -1961,7 +1986,7 @@ function update(dt, t) {
   const cover = Math.min(1, game.hits / NEED);
   if (cover !== game.cover) { game.cover = cover; hud(); }
   applyPose(shiba, t, dt);
-  stepFriend(dt, t);
+  for (const d of company()) stepOther(d, dt, t);
   stepDrama(dt);
 
   gauge.visible = game.state === 'aim'; before.visible = gauge.visible; for (const c of fan) c.visible = game.step > 1; guide.material.opacity = game.step === 1 ? .95 : .4;
@@ -2055,7 +2080,7 @@ function giftAt(e) { // the one under the pointer, if any: { l, p }
   }
   return best;
 }
-const dogs = () => [shiba, ...(friend ? [friend] : [])].flatMap(body);
+const dogs = () => [shiba, ...company()].flatMap(body);
 function hold(c, e) { // follows the pointer: up and sideways through the air, or closer over the grass
   const ray = pointAt(e), o = camera.position, n = camera.getWorldDirection(V()).setY(0).normalize(), at = k => o.clone().addScaledVector(ray, k);
   let p = at(c.from.clone().sub(o).dot(n) / Math.max(.1, ray.dot(n)));
@@ -2174,12 +2199,13 @@ addEventListener('keyup', e => {
 
 /* ───────────────────────── Fast mode ───────────────────────── */
 const PHONE = Math.min(screen.width, screen.height) < 600; // small but very sharp screens: twice the resolution still draws no more pixels than a laptop
+const LIGHT = PHONE || !hasKeys; // phones and tablets: thinner fur on the pack
 function applyQuality() {
   const q = QUALITY[level];
   renderer.setPixelRatio(Math.min(devicePixelRatio, q.ratio * (PHONE ? 2 : 1)));
   sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null;
   blades.geometry.instanceCount = q.blades; lawnU.uWide.value = q.wide;
-  for (const d of friend ? [shiba, friend] : [shiba]) d.fur.forEach((m, i) => { m.geometry = coat(q.mesh); m.visible = i === 0 || i % q.skipFur === q.skipFur - 1; });
+  for (const d of [shiba, ...company()]) { const skip = LIGHT && pack.includes(d) ? Math.max(5, q.skipFur) : q.skipFur; d.fur.forEach((m, i) => { m.geometry = coat(q.mesh); m.visible = i === 0 || i % skip === skip - 1; }); }
   for (const id of ['fast', 'extra']) $(id).setAttribute('aria-checked', level === id);
   showPolygons();
 }
@@ -2194,7 +2220,7 @@ function showPolygons() { // swap the fur for the bare faceted mesh, with every 
     if (from.isSkinnedMesh) { o.bind(from.skeleton, from.bindMatrix); o.frustumCulled = false; }
     parent.add(o); wireParts.push(o); return o;
   };
-  for (const d of friend ? [shiba, friend] : [shiba]) draw(d);
+  for (const d of [shiba, ...company()]) draw(d);
   function draw({ dog, fur, bones }) {
     const solid = [];
     dog.traverse(o => { if (o.isMesh && !fur.includes(o) && !o.material.isMeshBasicMaterial) solid.push(o); });
@@ -2221,7 +2247,7 @@ function showPolygons() { // swap the fur for the bare faceted mesh, with every 
 }
 $('wire').addEventListener('click', () => { wire = !wire; applyQuality(); $('wire').blur(); });
 for (const id of ['fast', 'extra']) $(id).addEventListener('click', () => { // one or the other; both off is full detail
-  level = level === id ? 'high' : id; rebuild(); if (friend) rebuildFriend(); $(id).blur();
+  level = level === id ? 'high' : id; rebuild(); rebuildOthers(); $(id).blur();
   try { localStorage.setItem('shiba-kick-fast', { fast: true, high: false }[level] ?? level); } catch {}
 });
 
@@ -2270,14 +2296,13 @@ function discard({ dog, fur }) {
   fur[0].skeleton.dispose();
   dog.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
 }
-function rebuildFriend() { // the same shape and detail as the first
-  const old = friend, dog = buildDog(true);
-  dog.dog.position.copy(old.dog.position); dog.dog.rotation.y = old.dog.rotation.y;
-  friend = { ...old, ...dog }; discard(old); applyQuality();
+function rebuildOthers() { // the same shape and detail as the first
+  for (const d of company()) { const old = { ...d }; Object.assign(d, buildDog(d.dye, d.collar)); d.dog.position.copy(old.dog.position); d.dog.rotation.y = old.dog.rotation.y; discard(old); }
+  applyQuality();
 }
 function resculpt() { // the shape changed
   for (const k in coats) { coats[k].dispose(); delete coats[k]; }
-  rebuild();
+  lips = null; rebuild();
   try { localStorage.setItem('shiba-kick-face', JSON.stringify(FACE)); } catch {}
 }
 let sculptTimer;
@@ -2304,7 +2329,7 @@ function tune(part) { // 'face', 'body', or '' to close
     fillPanel(part, 'Drag the dog sideways, up or down to turn the view.');
   }
   else if (strolling) { shiba.dog.position.copy(strolling[0]); shiba.dog.rotation.y = strolling[1]; strolling = null; }
-  if (!part && friend) rebuildFriend(); // catches up with any changes
+  if (!part) rebuildOthers(); // catches up with any changes
   layLitter(); poo.visible = !part;
   resize(); $(part ? 'faceDone' : from).focus({ preventScroll: true });
 }
@@ -2366,16 +2391,19 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopR
 /* ───────────────────────── Start ───────────────────────── */
 resize();
 setTimeout(() => { // let the page paint before the sculpting work
-  shiba = buildDog(); friend = { ...buildDog(true), pose: { ...pose, squat: 0 }, goal: null, glance: 2 }; applyQuality();
+  shiba = buildDog(); friend = { ...buildDog('black'), dye: 'black', pose: { ...pose, squat: 0 }, goal: null, glance: 2 };
+  { const dyes = Object.keys(COATS).sort(() => rand() - .5); pack = Array.from({ length: 10 }, (_, i) => dyes[i % dyes.length]).map((dye, i) => ({ ...buildDog(dye, COLLARS[i]), dye, collar: COLLARS[i], pose: { ...friend.pose }, goal: null, glance: rand(2), late: 3 + i * 2.3 })); } // some of every colour, a different mix each time
+  applyQuality();
   setupRound(); go('title');
   orbit = -2.3 + Math.random() * 2.6; tilt = -.25 + Math.random() * .35; // open on a new view each time: anywhere his face shows, from down in the grass to just above him
-  placeFriend(); layParty(...game.view);
+  placeFriend(); layParty(...game.view); placePack();
   $('play').disabled = $('record').disabled = $('film').disabled = $('face').disabled = $('body').disabled = false; introduce();
   let last = performance.now(), slow = 0;
   renderer.setAnimationLoop(now => {
     const ms = now - last, dt = clamp(ms / 1000, 0, .033); last = now;
-    slow = ms > (PHONE ? 40 : 24) && ms < 200 ? slow + 1 : Math.max(0, slow - 1); // drop resolution if frames keep running late (iPhones in Low Power Mode always run at 33 ms)
+    slow = ms > (LIGHT ? 40 : 24) && ms < 200 ? slow + 1 : Math.max(0, slow - 1); // drop resolution if frames keep running late (iPhones and iPads in Low Power Mode always run at 33 ms)
     if (slow > 30 && renderer.getPixelRatio() > (PHONE ? 1.7 : .8)) { renderer.setPixelRatio(renderer.getPixelRatio() * .8); slow = 0; }
+    else if (slow > 30 && LIGHT && pack.length && game.state === 'title') { thinPack(); slow = 0; } // still late: fewer dogs
     lawnU.uTime.value = now / 1000;
     frameCamera(dt); update(dt, now / 1000); stepParty(dt, now / 1000);
     renderer.render(scene, camera);
