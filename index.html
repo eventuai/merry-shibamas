@@ -273,9 +273,9 @@ const BONES = Object.keys(REST);
 
 // Face and body settings, each -10..10 with 0 = the original sculpt. The editor changes these; to make a look permanent, put its numbers here.
 const FACE = {
-  eyeSize: -7, eyeSpacing: -3, eyeHeight: 4, eyeTilt: 4, eyeRound: -3, eyePoint: -4, eyeRim: 1, stopAngle: 4, noseSize: -3, noseWidth: -2, noseHeight: 0, noseRound: 8, nostrils: 0, noseGroove: 7, noseTexture: 3, noseLength: 6, muzzleLength: 0, muzzleSize: 0, muzzleRound: 2,
-  smileWidth: 2, smileCurve: 8, mouthOpen: 4, teeth: 2, jawHeight: 4, jawLength: 7, jawWidth: 5, chinSize: -2, cheeks: -4, ears: 0, earWidth: 0, earHole: -9,
-  bodyLength: 0, bodySize: 0, chestSize: -3, neckLength: 0, collar: 7, collarPlace: 3, headSize: 0, legLength: 3, legSize: -4, legSpread: 3, legBend: -5, pawSize: -4,
+  eyeSize: -4, eyeSpacing: -3, eyeHeight: 4, eyeTilt: 4, eyeRound: -3, eyePoint: -4, eyeRim: 1, stopAngle: 4, noseSize: -3, noseWidth: -2, noseHeight: 0, noseRound: 8, nostrils: 0, noseGroove: 7, noseTexture: 3, noseLength: 6, muzzleLength: 0, muzzleSize: 0, muzzleRound: 2,
+  smileWidth: 2, smileCurve: 8, mouthOpen: 4, teeth: 2, jawHeight: 4, jawLength: 7, jawWidth: 5, chinSize: -2, cheeks: 1, ears: 0, earWidth: 0, earHole: -9, browPoint: 0, browWhite: 0, browWidth: 0,
+  bodyLength: 0, bodySize: 0, chestSize: -3, neckLength: 0, collar: 7, collarPlace: 3, headSize: 0, legLength: 0, legSize: -4, legSpread: 3, legBend: -4, pawSize: -4,
   tailSize: -1, tailCurl: 5, furBody: 0, furArms: -5, furLegs: 2, furTail: -4,
 };
 const DESIGNED = { ...FACE };
@@ -508,6 +508,11 @@ function buildBandana() {
   return m;
 }
 
+function browLine(az) { // where golden forehead meets white face: an M, with a point between the eyes and an arch over each one
+  const { y, z } = EYES[1], over = Math.abs(z) * .72 * (1 + f('browWidth', .5)), arch = y + .03 + f('browWhite', .018);
+  return az < over ? lerp(y - .012 - f('browPoint', .025), arch, Math.sin(az / over * Math.PI / 2) ** 1.8) : lerp(arch, y - .012, ss(over, over + .045, az));
+}
+
 const coats = {};
 function coat(step) { // skinned dog mesh at a given resolution, built once
   if (coats[step]) return coats[step];
@@ -540,7 +545,7 @@ function coat(step) { // skinned dog mesh at a given resolution, built once
     if (main === 'head') {
       dir = V(-1, .15, z * 6); L = lerp(.006, .03, ss(.41, .335, x));
       const ear = ss(.598, .615, y), back = ss(.35, .28, x);
-      cream = Math.max(ss(.555, .515, y + back * .03), ss(.36, .395, x) * ss(.6, .565, y + az * .25) * ss(.075, .05, az)) * (1 - ear);
+      cream = Math.max(ss(.555, .515, y + back * .03), ss(.345, .375, x) * ss(.006, -.006, y - browLine(az))) * (1 - ear);
       L = lerp(lerp(L, .011, ss(.55, .585, y)), .005, ear);
       if (ear) { // tan back and edge, pale hair around the opening, dark inside
         const h = earHole(x, y, z), rim = ear * ss(.01, .003, h), deep = ear * ss(.005, .0012, h) * ss(.36, .353, x);
@@ -1966,6 +1971,7 @@ const SLIDERS = {
     Muzzle: { stopAngle: 'Forehead to nose angle', noseLength: 'Nose length', muzzleLength: 'Muzzle length (nose and jaw)', muzzleSize: 'Muzzle thickness', muzzleRound: 'Round front (around the teeth)' },
     Mouth: { smileWidth: 'Smile width', smileCurve: 'Smile curve', mouthOpen: 'How open', teeth: 'Teeth length' },
     Jaw: { jawHeight: 'Height', jawLength: 'Length', jawWidth: 'Width', chinSize: 'Chin depth' },
+    'Forehead markings': { browPoint: 'Middle point (how far down)', browWhite: 'White above the eyes', browWidth: 'White arches apart' },
     'Cheeks and ears': { cheeks: 'Cheek size', ears: 'Ear height', earWidth: 'Ear width', earHole: 'Ear hole size' },
   },
   body: {
