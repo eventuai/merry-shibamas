@@ -49,10 +49,11 @@
   <span class="h-6 w-11 rounded-full bg-bark/55 p-0.5 transition-colors group-aria-checked:bg-shiba"><span class="block size-5 rounded-full bg-cream transition-transform group-aria-checked:translate-x-5"></span></span>
   Polygons
 </button>
-<button id="music" type="button" role="switch" aria-checked="true" class="group absolute left-4 top-[5.5rem] z-10 flex cursor-pointer items-center gap-2.5 rounded-full py-1.5 pr-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream sm:left-6 sm:top-28 [text-shadow:0_1px_6px_rgb(20_30_5/.7)]">
+<button id="music" type="button" role="switch" aria-checked="false" class="group absolute left-4 top-[5.5rem] z-10 flex cursor-pointer items-center gap-2.5 rounded-full py-1.5 pr-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream sm:left-6 sm:top-28 [text-shadow:0_1px_6px_rgb(20_30_5/.7)]">
   <span class="h-6 w-11 rounded-full bg-bark/55 p-0.5 transition-colors group-aria-checked:bg-shiba"><span class="block size-5 rounded-full bg-cream transition-transform group-aria-checked:translate-x-5"></span></span>
   Music
 </button>
+<button id="film" hidden disabled type="button" class="absolute left-4 top-[16.5rem] z-10 cursor-pointer rounded-full py-1.5 pr-2 font-bold underline decoration-2 underline-offset-4 hover:text-shiba focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream sm:left-6 sm:top-[17rem] [text-shadow:0_1px_6px_rgb(20_30_5/.7)]">Adjust camera</button>
 <div id="angle" class="pointer-events-none absolute left-0 top-0 font-display text-2xl tabular-nums opacity-0 [text-shadow:0_1px_6px_rgb(20_30_5/.8)]"></div>
 <div id="toast" aria-live="polite" class="pointer-events-none absolute inset-x-0 top-[24%] text-center font-display text-3xl opacity-0 transition-opacity duration-300 sm:text-5xl [text-shadow:0_2px_12px_rgb(20_30_5/.7)]"></div>
 <div id="hint" class="pointer-events-none absolute inset-x-4 bottom-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-lg font-bold opacity-0 transition-opacity duration-300 [text-shadow:0_1px_6px_rgb(20_30_5/.8)]"></div>
@@ -78,11 +79,11 @@
 <section id="facePanel" hidden aria-labelledby="faceTitle" class="absolute inset-x-0 bottom-0 z-20 flex h-[46%] flex-col bg-bark/90 landscape:inset-y-0 landscape:left-auto landscape:right-0 landscape:h-auto landscape:w-80 [&[hidden]]:hidden">
   <div class="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-4">
     <h2 id="faceTitle" class="font-display text-2xl leading-none"></h2>
-    <p class="mt-2 text-sm">Drag the dog sideways, up or down to turn the view.</p>
+    <p id="faceHelp" class="mt-2 text-sm"></p>
     <label class="mt-4 flex cursor-pointer items-center gap-2.5 font-bold [&[hidden]]:hidden"><input id="faceShut" type="checkbox" class="size-5 accent-shiba">Close the mouth</label>
     <div id="faceSliders"></div>
   </div>
-  <input id="faceText" hidden readonly aria-label="Face and body settings" class="mx-5 mt-3 rounded bg-cream px-2 py-1.5 text-sm text-bark select-text">
+  <input id="faceText" hidden readonly aria-label="Settings" class="mx-5 mt-3 rounded bg-cream px-2 py-1.5 text-sm text-bark select-text">
   <div class="flex items-center gap-4 px-5 py-3 pb-[max(.75rem,env(safe-area-inset-bottom))] font-bold">
     <button id="faceDone" class="cursor-pointer rounded-full bg-shiba px-5 py-2 text-bark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream">Done</button>
     <button id="faceCopy" class="cursor-pointer py-2 underline underline-offset-4 hover:text-shiba">Copy settings</button>
@@ -151,7 +152,7 @@ function makePark() {
 }
 scene.background = scene.environment = makePark();
 scene.environmentIntensity = .55;
-scene.add(new THREE.HemisphereLight('#e8efff', '#b89a6c', 1.25));
+const glowSky = new THREE.HemisphereLight('#e8efff', '#b89a6c', 1.25); scene.add(glowSky);
 
 const sun = new THREE.DirectionalLight('#fff0d2', 3.6);
 sun.castShadow = true;
@@ -274,7 +275,7 @@ const BONES = Object.keys(REST);
 // Face and body settings, each -10..10 with 0 = the original sculpt. The editor changes these; to make a look permanent, put its numbers here.
 const FACE = {
   eyeSize: -4, eyeSpacing: -3, eyeHeight: 4, eyeTilt: 4, eyeRound: -3, eyePoint: -4, eyeRim: 1, stopAngle: 4, noseSize: -3, noseWidth: -2, noseHeight: 0, noseRound: 8, nostrils: 0, noseGroove: 7, noseTexture: 3, noseLength: 6, muzzleLength: 0, muzzleSize: 0, muzzleRound: 2,
-  smileWidth: 2, smileCurve: 8, mouthOpen: 4, teeth: 2, jawHeight: 4, jawLength: 7, jawWidth: 5, chinSize: -2, cheeks: 1, ears: 0, earWidth: 0, earHole: -9, browPoint: 0, browWhite: 0, browWidth: 0,
+  smileWidth: 2, smileCurve: 8, mouthOpen: 4, teeth: 2, lipSize: -2, lipThick: -4, jawHeight: 4, jawLength: 7, jawWidth: 5, chinSize: -2, cheeks: 1, ears: 0, earWidth: 0, earHole: -9, browPoint: -6, browWhite: 0, browWidth: 3,
   bodyLength: 0, bodySize: 0, chestSize: -3, neckLength: 0, collar: 7, collarPlace: 3, headSize: 0, legLength: 0, legSize: -4, legSpread: 3, legBend: -4, pawSize: -4,
   tailSize: -1, tailCurl: 5, furBody: 0, furArms: -5, furLegs: 2, furTail: -4,
 };
@@ -284,6 +285,10 @@ try {
   Object.assign(FACE, { furArms: saved.furLegs ?? 0 }, saved); // furLegs used to cover the front legs too
 } catch {}
 const f = (key, amount) => FACE[key] / 10 * amount;
+// Camera settings, on the same scale: 0 = the original view. To make a view permanent, put its numbers here.
+const FILM = { distance: -3, height: 0, aim: 0, drift: -8, playDistance: 0, playHeight: 0, lens: 0, shake: 0 };
+const FILMED = { ...FILM };
+try { Object.assign(FILM, JSON.parse(localStorage.getItem('shiba-kick-camera'))); } catch {}
 const mx = x => .395 + (x - .395) * (1 + f('muzzleLength', .2)); // stretches everything along the muzzle
 const upperX = x => mx(x) + f('noseLength', .024); // the part above the mouth, from the eyes to the nose
 
@@ -577,7 +582,7 @@ function coat(step) { // skinned dog mesh at a given resolution, built once
     L *= ss(.014, .032, eye) * .75 + .25;
     if (x > .37 && main === 'head') { // black lips, dark red mouth
       const m = mouth(x, y, z);
-      L *= ss(.002, .017, m); c.lerp(SKIN, ss(.008, .004, m)); c.lerp(GUM, ss(.001, -.001, m) * ss(.48, .46, x));
+      L *= ss(.002, .017, m); c.lerp(SKIN, ss(.008, .004, m / (1 + f('lipSize', .4)))); c.lerp(GUM, ss(.001, -.001, m) * ss(.48, .46, x));
     }
     const on = warp([x, y, z]), side = V(N.y, N.z, -N.x).cross(N).normalize(), lean = side.clone().cross(N); // two directions along the skin, to turn its normal with the stretching
     const [du, dv] = [side, lean].map(d => V(...warp([x + d.x * .001, y + d.y * .001, z + d.z * .001])).sub(V(...on)));
@@ -721,18 +726,19 @@ function buildDog(black = false) {
     const wide = 1 + f('nostrils', FACE.nostrils > 0 ? 1 : .6), [hx, hy, hz] = noseShape(.665, -.101, s * (.52 - Math.max(0, f('nostrils', .1))));
     hole.scale.set(.002, .0024 * wide, .0034 * wide).multiplyScalar(ns); hole.rotation.x = s * .5; pin(hole, V(nx + hx * .0135 * ns, .523 + hy * .0135 * ns, hz * .0175 * ns));
   }
+  const lipTall = 1 + f('lipSize', FACE.lipSize > 0 ? .5 : .7), lipDeep = .3 * (1 + f('lipThick', FACE.lipThick > 0 ? 2.5 : .7));
   const rims = { 1: lipLine(1), [-1]: lipLine(-1) };
   for (const [up, bone] of [[1, 'head'], [-1, 'jaw']]) { // black lips; the lower one moves with the jaw
     const outward = q => V(q.x - .37, 0, q.z).normalize();
     const tuck = (q, u) => q.clone().addScaledVector(outward(q), -.0035).add(V(0, -u * .0012, 0)); // sit just inside the rim
     const line = rims[up].map(q => tuck(q, up)), upper = rims[1].map(q => tuck(q, 1));
     if (up < 0) { line.unshift(upper[0]); line.push(upper.at(-1)); } // meet the upper lip at the corners
-    const long = seg(90), round = seg(12), curve = new THREE.CatmullRomCurve3(line), g = new THREE.TubeGeometry(curve, long, up > 0 ? .003 : .0042, round), p = g.attributes.position, v = V();
+    const long = seg(90), round = seg(12), curve = new THREE.CatmullRomCurve3(line), g = new THREE.TubeGeometry(curve, long, (up > 0 ? .003 : .0042) * lipTall, round), p = g.attributes.position, v = V();
     for (let i = 0; i <= long; i++) { // press the tube into a flat band, tapering to the corners
       const c = curve.getPointAt(i / long), out = outward(c), thin = Math.min(1, up > 0 ? Math.sin(i / long * Math.PI) * 3 + .25 : Math.sin(i / long * Math.PI) * .8 + .2);
       for (let j = 0; j <= round; j++) {
         const n = i * (round + 1) + j; v.fromBufferAttribute(p, n).sub(c);
-        v.addScaledVector(out, -.7 * v.dot(out)).multiplyScalar(thin).add(c); p.setXYZ(n, v.x, v.y, v.z);
+        v.addScaledVector(out, (lipDeep / lipTall - 1) * v.dot(out)).multiplyScalar(thin).add(c); p.setXYZ(n, v.x, v.y, v.z);
       }
     }
     g.computeVertexNormals(); g.translate(-REST[bone][0], -REST[bone][1], 0);
@@ -767,7 +773,7 @@ function buildDog(black = false) {
 const turnX = a => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), a), turnZ = a => new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), a);
 const SHUT = .42; // jaw angle that closes the sculpted-open mouth
 const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
-let pose = { squat: 1, walk: 0, stride: 0, kick: -1, loft: 45, look: 0, lookTo: 1, nod: 0, nodTo: 0, happy: 0, sad: 0, bark: 0, hush: 0, hushTo: 0, sniff: 0, stand: 0, bow: 0, tuck: 0 }; // stand, bow, tuck: for the winning moves
+let pose = { squat: 1, walk: 0, stride: 0, kick: -1, loft: 45, look: 0, lookTo: 1, nod: 0, nodTo: 0, happy: 0, sad: 0, bark: 0, hush: 0, hushTo: 0, sniff: 0, stand: 0, bow: 0, tuck: 0, sit: 0, lie: 0 }; // stand, bow, tuck: for the winning moves; sit, lie: for a rest on the start screen
 const STROKES = [['L', 0], ['R', .2], ['L', .42], ['R', .62]], STROKE = .42, KICK_TIME = 1.1;
 
 function footTarget(leg, t) {
@@ -792,7 +798,9 @@ function footTarget(leg, t) {
   }
   if (kind === 'f') x += pose.bow * .13;
   y += pose.tuck * .09;
-  return { x, y, a, splay: g * (kind === 'h' ? .7 : -.13) };
+  const sit = ss(0, 1, pose.sit), lie = ss(0, 1, pose.lie); // hind paws come forward beside the belly; lying down, the front ones stretch out ahead
+  if (kind === 'h') { x += sit * .2 + lie * .16; a += (sit + lie) * .35; } else { x += sit * .02 + lie * .19; a += lie * .8; }
+  return { x, y, a, splay: g * (kind === 'h' ? .7 : -.13) + (kind === 'h' ? sit * .35 + lie * .45 : 0) };
 }
 
 function applyPose({ bones, eyes, inMouth }, t, dt) {
@@ -811,6 +819,9 @@ function applyPose({ bones, eyes, inMouth }, t, dt) {
   R.spine += sniff * -.22; R.chest += sniff * -.12; R.neck += sniff * (-1.03 - f('legLength', .3) + f('neckLength', .15) + f('headSize', .1)); R.head += sniff * (.02 + Math.sin(t * 24) * .025 + Math.sin(t * 2.3) * .05); off[1] += sniff * -.03;
   // up on the hind legs, or chest down with the tail in the air
   R.hips += pose.stand * 1.05 - pose.bow * .38; R.neck += pose.stand * -.35 + pose.bow * .2; R.head += pose.stand * -.6 + pose.bow * .25; off[0] -= pose.stand * .05; off[1] += pose.stand * .01;
+  // rump on the ground with the chest up, or belly down in the grass
+  const sit = ss(0, 1, pose.sit), lie = ss(0, 1, pose.lie);
+  R.hips += sit * .62 + lie * .12; R.chest -= sit * .2 + lie * .06; R.neck -= sit * .2; R.head -= sit * .2; off[0] += sit * .05; off[1] -= sit * .19 + lie * .225;
   // forward kinematics down the spine, in the sagittal plane
   const at = { hips: [RIG.hips[0] + off[0], RIG.hips[1] + off[1]] }, ang = { hips: R.hips };
   for (const [c, p] of [['spine', 'hips'], ['chest', 'spine']]) {
@@ -1000,7 +1011,9 @@ for (const it of SURPRISES) { it.model = it.make(); it.model.visible = false; po
 const MANY = 50; // how many can lie on the grass at once, counting the newest
 let surprise, litter = []; // litter: earlier surprises still lying about on the start screen, oldest first
 function leaveBehind() { // the current one stays where it is
-  litter.push({ it: surprise, x: poo.position.x, z: poo.position.z, turn: poo.rotation.y, size: 1, going: false }); layLitter();
+  litter.push({ it: surprise, x: poo.position.x, z: poo.position.z, turn: poo.rotation.y, size: 1, going: false });
+  for (const c of tossed) if (!c.l) { c.l = litter.at(-1); poo.rotation.x = poo.rotation.z = 0; } // even in mid-air
+  layLitter();
 }
 function bare(x, z, reach) { // on the little map: grass gives way here
   const map = patches.image.data, px = v => (v / SPAN + .5) * PATCH - .5, far = Math.ceil(reach * 1.3 / SPAN * PATCH), cx = px(x - 2.03), cz = px(z);
@@ -1020,18 +1033,18 @@ function layLitter() { // one instanced mesh for each part of each model, so a l
         c.castShadow = c.receiveShadow = true; c.frustumCulled = false; scene.add(c); it.crowd.push(c);
       });
     }
-    mine.forEach(({ x, z, turn, size }, i) => {
-      spot.position.set(x, .004, z); spot.rotation.y = turn; spot.scale.setScalar(1.4 * size); spot.updateMatrix();
+    mine.forEach(({ x, z, turn, size, y = 0, rx = 0, rz = 0 }, i) => {
+      spot.position.set(x, .004 + y, z); spot.rotation.y = turn; tumble(spot, rx, rz); spot.scale.setScalar(1.4 * size); spot.updateMatrix();
       for (const c of it.crowd) c.setMatrixAt(i, m.multiplyMatrices(spot.matrix, c.userData.part));
-      bare(x, z, .15 * size);
+      if (y < .05) bare(x, z, .15 * size);
     });
     for (const c of it.crowd ?? []) { c.count = mine.length; c.visible = mine.length > 0 && !tuning; c.instanceMatrix.needsUpdate = true; }
   }
   patches.needsUpdate = true;
 }
-function makeRoom(spots) { // slides older ones out of each [x, z, reach]
+function makeRoom(spots, but) { // slides older ones out of each [x, z, reach], all but one
   let moved = false;
-  for (const [x, z, reach] of spots) for (const l of litter) {
+  for (const [x, z, reach] of spots) for (const l of litter) if (l !== but) {
     const dx = l.x - x, dz = l.z - z || .001, d = Math.hypot(dx, dz);
     if (d < reach) { l.x = x + dx / d * reach; l.z = z + dz / d * reach; moved = true; }
   }
@@ -1054,6 +1067,9 @@ function introduce() { // the start screen names whatever was just left
   $('play').textContent = 'Hide ' + surprise.hide;
   $('menuText').textContent = `Shiba has left you ${surprise.left}. Pick an angle and bury ${surprise.hide} in grass before you run out of kicks.`;
 }
+
+const HEART = .09; // height of a gift's middle, which it tumbles about
+function tumble(o, rx, rz) { o.rotation.x = rx; o.rotation.z = rz; o.position.add(V(0, HEART, 0).sub(V(0, HEART, 0).applyEuler(o.rotation))); }
 
 const ROCK = { a: .2, h: .5, b: .34, x: 0, z: 0, turn: 0, on: false };
 const rock = (() => {
@@ -1282,6 +1298,150 @@ function stepDrama(dt) {
   stars.count = sparks.length; stars.instanceMatrix.needsUpdate = stars.instanceColor.needsUpdate = true;
 }
 
+/* ───────────────────────── Christmas evening on the waiting screens ───────────────────────── */
+const party = new THREE.Group(), RING = 3.4, partyU = { uTime: { value: 0 }, uOn: { value: 1 }, uPx: { value: 1 }, uCam: { value: new THREE.Vector2(0, 1) } }; // uCam: which way the camera is; that side of the ring stays empty so nothing blocks the view
+const sprigs = (() => { // two fir branches drawn needle by needle, growing left to right: a bare one, and one with snow on it
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 512; c.height = 512; g.lineCap = 'round';
+  const line = (x, y, a, d, w, color) => { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); g.stroke(); };
+  for (const [mid, snowy] of [[128, false], [384, true]]) {
+    const twig = (x, y, a, d, white) => {
+      if (!white) line(x, y, a, d, 4, '#4b3a22');
+      for (let k = 0; k < d; k += white ? 2.2 : 1.6) for (const s of [-1, 1]) {
+        const u = k / d, px = x + Math.cos(a) * k, py = y + Math.sin(a) * k;
+        if (!white) line(px, py, a + s * rand(.5, 1.05), rand(15, 24) * (1 - u * .45), 2.6, `hsl(${rand(112, 146)} ${rand(30, 48)}% ${rand(20, 42)}%)`);
+        else if (rand() < .3) line(px, py, a + s * rand(.3, 1.2), rand(4, 12) * (1 - u * .4), 3.5, `hsl(212 40% ${rand(86, 97)}%)`);
+      }
+    };
+    const shoots = [[8, mid, 0, 470]];
+    for (let k = 0; k < 9; k++) for (const s of [-1, 1]) shoots.push([40 + k * 44 + (s > 0 ? 18 : 0), mid, s * rand(.6, .85), 118 * (1 - k / 11) * rand(.85, 1.05)]);
+    for (const white of snowy ? [false, true] : [false]) for (const [x, y, a, d] of shoots) twig(x, y, a, d, white);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+})();
+const trees = (() => { // a ring of firs, with lights wound round each and strung from top to top
+  const pos = [], nor = [], col = [];
+  const paint = (g, color) => { const { position: p, normal: n } = (g.index ? g.toNonIndexed() : g).attributes; pos.push(...p.array); nor.push(...n.array); for (let i = 0; i < p.count; i++) col.push(...color.toArray()); };
+  const reach = y => .37 * Math.max(0, 1 - (y - .1) / .9) ** .85 + .02, balls = ['#c4121f', '#e8a21c', '#e9e4dc'].map(v => new THREE.Color(v));
+  paint(new THREE.CylinderGeometry(.012, .04, .95, 8).translate(0, .47, 0), new THREE.Color('#3b2919'));
+  const leaf = { pos: [], nor: [], uv: [], col: [], idx: [] }, ROWS = 17;
+  for (let k = 0; k < ROWS; k++) for (let i = 0, n = Math.round(lerp(17, 5, k / ROWS)); i < n; i++) { // whorls of branches, drooping low down and reaching up near the top
+    const y = .1 + (k + rand(-.35, .35)) / ROWS * .88, a = (i + rand(-.3, .3)) / n * Math.PI * 2 + k * 2.4, d = reach(y) * rand(.82, 1.12) + .02, wide = .05 + d * .33, rise = lerp(-.3, .75, k / ROWS), white = rand() < .4 ? 0 : .5;
+    for (const roll of [-.65, .65]) { // two crossed cards for each, so it has depth from every side
+      const first = leaf.pos.length / 3, out = V(Math.cos(a), 0, Math.sin(a)), across = V(-out.z, 0, out.x).multiplyScalar(Math.cos(roll)).add(V(0, Math.sin(roll), 0));
+      for (let j = 0; j < 4; j++) for (const s of [-1, 1]) {
+        const u = j / 3, p = out.clone().multiplyScalar(u * d).add(V(0, y + d * (rise * u - .35 * u * (1 - u)), 0)).addScaledVector(across, s * wide), n = V(out.x, .55, out.z).addScaledVector(across, s * .5).normalize(), shade = lerp(.3, 1.3, u);
+        leaf.pos.push(p.x, p.y, p.z); leaf.nor.push(n.x, n.y, n.z); leaf.uv.push(u, 1 - white - (s + 1) / 4); leaf.col.push(shade, shade, shade);
+        if (j < 3 && s < 0) { const q = first + j * 2; leaf.idx.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); }
+      }
+    }
+  }
+  for (let i = 0; i < 34; i++) { const u = (i + .5) / 34, y = .1 + .8 * u ** 1.25, a = i * 2.4, r = reach(y) * .97, b = lerp(.024, .015, u); paint(new THREE.SphereGeometry(b, 14, 10).translate(Math.cos(a) * r, y - .02, Math.sin(a) * r), balls[i % 3]); paint(new THREE.CylinderGeometry(b * .3, b * .3, b * .5, 6).translate(Math.cos(a) * r, y - .02 + b * 1.1, Math.sin(a) * r), balls[1]); }
+  const star = new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5, r = i % 2 ? .028 : .066; return new THREE.Vector2(Math.sin(a) * r, Math.cos(a) * r); }));
+  for (const turn of [0, Math.PI / 2]) paint(new THREE.ExtrudeGeometry(star, { depth: .012, bevelSize: .004, bevelThickness: .004 }).translate(0, 0, -.006).rotateY(turn).translate(0, 1.045, 0), new THREE.Color('#ffc02e')); // two, crossed: a star from every side
+  for (const [a, d, w, h, box, bow] of [[.4, .44, .17, .15, '#c41f2b', '#ffd36a'], [1.3, .5, .13, .2, '#f3ead8', '#c41f2b'], [2.6, .45, .19, .12, '#d99a2b', '#fff6e6'], [4.1, .46, .15, .17, '#1f7a45', '#ffd36a']]) for (const [sx, sy, sz, color] of [[1, 1, 1, box], [1.03, 1.02, .16, bow], [.16, 1.02, 1.03, bow]])
+    paint(new THREE.BoxGeometry(w * sx, h * sy, w * sz).translate(0, h / 2 + .01, 0).rotateY(a).translate(Math.cos(a) * d, 0, Math.sin(a) * d), new THREE.Color(color)); // presents
+  const mesh = (data, look) => { const g = new THREE.BufferGeometry(); for (const [k, v, n] of [['position', data.pos, 3], ['normal', data.nor, 3], ['color', data.col, 3], ['uv', data.uv, 2]]) if (v) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n)); if (data.idx) g.setIndex(data.idx); return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, ...look })); };
+  const fir = mesh(leaf, { map: sprigs, alphaTest: .4, alphaToCoverage: true, roughness: .85, side: THREE.DoubleSide, envMapIntensity: .6 }), trim = mesh({ pos, nor, col }, { roughness: .28, metalness: .25, envMapIntensity: 2 });
+  const list = [1.5, 1.1, 1.35, 1.2, 1.55, 1.05, 1.3, 1.15].map((tall, i, { length }) => {
+    const a = (i + (i % 2 ? .12 : 0)) / length * Math.PI * 2, d = RING + (i % 2 ? .45 : 0), m = fir.clone(); m.add(trim.clone());
+    m.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); m.rotation.y = i * 1.9; m.userData.tall = tall; party.add(m); return m;
+  });
+  const at = [], tint = [], size = [], COLORS = ['#ff4b3e', '#ffd257', '#49d67c', '#5fb4ff', '#ffe9b8'].map(v => new THREE.Color(v).convertLinearToSRGB());
+  const bulb = (x, y, z, s, color) => { at.push(x, y, z); size.push(s); tint.push(...color.toArray()); };
+  list.forEach((m, i) => {
+    const { position: p, userData: { tall } } = m, next = list[(i + 1) % list.length], top = tall * .97, end = next.userData.tall * .97;
+    for (let k = 0; k < 48; k++) { const y = .1 + k / 48 * .82, a = k * .82, r = (reach(y) + .025) * tall; bulb(p.x + Math.cos(a) * r, y * tall, p.z + Math.sin(a) * r, .1, COLORS[k % 5]); }
+    bulb(p.x, 1.045 * tall, p.z, .5, COLORS[1]);
+    for (let k = 1; k < 18; k++) { const u = k / 18; bulb(lerp(p.x, next.position.x, u), lerp(top, end, u) - u * (1 - u) * 1.5, lerp(p.z, next.position.z, u), .13, COLORS[k % 5]); }
+  });
+  const lights = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)).setAttribute('tint', new THREE.Float32BufferAttribute(tint, 3)).setAttribute('size', new THREE.Float32BufferAttribute(size, 1));
+  party.add(new THREE.Points(lights, new THREE.ShaderMaterial({ uniforms: partyU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec3 tint; attribute float size; uniform float uTime, uOn, uPx; uniform vec2 uCam; varying vec3 vTint;
+      void main() {
+        vec4 at = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * at;
+        gl_PointSize = size * uPx / -at.z * smoothstep(.25, .0, dot(normalize(position.xz), uCam));
+        vTint = tint * uOn * (.7 + .3 * sin(uTime * 2.2 + float(gl_VertexID) * 2.4));
+      }`,
+    fragmentShader: `varying vec3 vTint; void main() {
+        float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard;
+        float core = smoothstep(.3, .14, d); gl_FragColor = vec4(mix(vTint, vec3(dot(vTint, vec3(.5))), core * .6) * (core + pow(1. - d, 2.5) * .6), 1.);
+      }` })));
+  return list;
+})();
+const snow = (() => {
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 900 * 3 }, () => rand()), 3));
+  const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: partyU, transparent: true, depthWrite: false,
+    vertexShader: `uniform float uTime, uPx, uOn; varying float vShow;
+      void main() {
+        float y = fract(position.y - uTime * (.06 + .05 * fract(position.x * 91.)));
+        vec4 at = modelViewMatrix * vec4((position.x - .5) * 8. + sin(uTime * .7 + position.z * 50.) * .12, y * 3.4, (position.z - .5) * 8. + cos(uTime * .6 + position.x * 50.) * .12, 1.);
+        gl_Position = projectionMatrix * at; gl_PointSize = max(2., (.014 + .014 * fract(position.z * 57.)) * uPx / -at.z);
+        vShow = uOn * smoothstep(0., .08, y) * smoothstep(1., .85, y) * smoothstep(.5, 1.4, -at.z);
+      }`,
+    fragmentShader: `varying float vShow; void main() { gl_FragColor = vec4(1., 1., 1., smoothstep(1., .3, length(gl_PointCoord - .5) * 2.) * .85 * vShow); }` }));
+  party.add(m); return m;
+})();
+const camp = (() => { // a tent with a campfire beside it, far behind one of the gaps between the trees
+  const g = new THREE.Group(), W = .95, H = 1.35, D = 1.15; // half the width, height, half the length
+  const add = (geo, look, parent = g) => { const m = new THREE.Mesh(geo, look); parent.add(m); return m; };
+  const cloth = (color, glow) => new THREE.MeshStandardMaterial({ color, roughness: .9, side: THREE.DoubleSide, emissive: '#ff8a2a', emissiveIntensity: glow });
+  const wood = new THREE.MeshStandardMaterial({ color: '#5b3d25', roughness: .9 }), rope = new THREE.MeshStandardMaterial({ color: '#e9dfc8', roughness: 1 });
+  const pole = (a, b, r, look, parent) => { const m = add(new THREE.CylinderGeometry(r, r, a.distanceTo(b), 6), look, parent); m.position.copy(a).lerp(b, .5); m.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize()); };
+  const flat = (...p) => { const q = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p.flat(), 3)); q.computeVertexNormals(); return q; };
+  const tent = cloth('#a8936a', .05), stripe = cloth('#7d2c1c', .03);
+  for (const s of [-1, 1]) {
+    for (const [from, to, look] of [[-1, -.72, stripe], [-.72, .72, tent], [.72, 1, stripe]]) { // each side, sagging a little between the poles
+      const side = new THREE.PlaneGeometry(1, 1, 10, 10), { position: p } = side.attributes;
+      for (let i = 0; i < p.count; i++) { const u = lerp(from, to, p.getX(i) + .5), v = .5 - p.getY(i), sag = Math.sin(v * Math.PI) * .07 * (1 - .4 * u * u); p.setXYZ(i, s * (W * v - sag), H * (1 - v) - sag * .7 - .03 * (1 - u * u) * (1 - v), u * D); }
+      side.computeVertexNormals(); add(side, look);
+    }
+    add(flat([0, H, D], [s * W, 0, D], [s * W * .52, 0, D + .16]), tent); // door flaps, tied open
+    for (const z of [-D, D]) { pole(V(s * W * 1.02, 0, z), V(-s * .07, H * 1.08, z), .02, wood); pole(V(0, H, z), V(s * .5, 0, z + Math.sign(z) * .85), .006, rope); }
+  }
+  add(flat([0, H, -D], [-W, 0, -D], [W, 0, -D]), new THREE.MeshBasicMaterial({ color: '#f2a03c', side: THREE.DoubleSide, toneMapped: false })); // lamplight on the back wall
+  const floor = add(new THREE.PlaneGeometry(W * 1.9, D * 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#9a5a2a' })); floor.position.y = .015;
+
+  const fire = new THREE.Group(); fire.position.set(1.95, 0, 1.2); g.add(fire);
+  const stone = new THREE.MeshStandardMaterial({ color: '#8b8880', roughness: 1, flatShading: true });
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, m = add(new THREE.DodecahedronGeometry(rand(.075, .1)), stone, fire); m.position.set(Math.cos(a) * .34, .05, Math.sin(a) * .34); m.rotation.set(rand(3), rand(3), 0); }
+  for (let i = 0; i < 6; i++) { const a = i * 1.05; pole(V(Math.cos(a) * .24, .02, Math.sin(a) * .24), V(-Math.cos(a) * .05, .36, -Math.sin(a) * .05), .032, wood, fire); } // leaning together
+  const lit = (geo, fragment) => add(geo, new THREE.ShaderMaterial({ uniforms: partyU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec2 vAt; void main() { vAt = uv; ${geo.userData.lying ? 'gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);' : 'vec4 at = modelViewMatrix * vec4(0., position.y, 0., 1.); at.x += position.x * length(modelMatrix[0].xyz); gl_Position = projectionMatrix * at;'} }`, // upright ones always face the camera
+    fragmentShader: `varying vec2 vAt; uniform float uTime, uOn;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+      float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+      void main() { float flicker = .8 + .3 * noise(vec2(uTime * 5., 3.)); ${fragment} }` }), fire);
+  const glow = 'float d = length(vAt - .5) * 2.; gl_FragColor = vec4(vec3(1., .42, .1) * pow(max(0., 1. - d), 2.) * flicker * uOn';
+  const ground = new THREE.PlaneGeometry(4.4, 4.4).rotateX(-Math.PI / 2); ground.userData.lying = true;
+  lit(ground, glow + ' * .4, 1.);').position.y = .05;
+  lit(new THREE.PlaneGeometry(2.6, 2.6).translate(0, .4, 0), glow + ' * .28, 1.);');
+  lit(new THREE.PlaneGeometry(.8, 1.15).translate(0, .6, 0), `
+        float y = vAt.y, n = noise(vec2(vAt.x * 5., y * 4. - uTime * 2.6)) * .65 + noise(vec2(vAt.x * 11., y * 8. - uTime * 4.2)) * .35;
+        float x = abs(vAt.x - .5 + (n - .5) * .45 * y) * 2., heat = smoothstep(0., .5, 1. - x / (.75 * pow(1. - y, .7) + .001) - y * n * .9) * smoothstep(0., .08, y);
+        gl_FragColor = vec4(mix(vec3(1., .25, .03), vec3(1., .85, .4), smoothstep(.35, 1., heat) * (1. - y * .6)) * heat * uOn, 1.);`);
+  const [x, z] = toward(-Math.PI / 8 - .06, 12); g.position.set(x, 0, z); g.rotation.y = angleOf(-x, -z) + Math.PI / 2 - .5; g.userData.tall = 1; // the door is turned a little to one side of the lawn
+  party.add(g); return g;
+})();
+party.children.forEach(o => o.frustumCulled = !o.isPoints); scene.add(party);
+let evening = 1; // 1 = dusk with everything lit, 0 = plain daylight for playing and editing
+const DAY = new THREE.Color('#fff0d2'), DUSK = new THREE.Color('#ffd9b0'), HAZY = new THREE.Color(HAZE);
+function layParty(x, z) { // around the middle of the view, turned so that the camp is straight ahead
+  party.position.set(x, 0, z); party.rotation.y = angleOf(-.35, 1) + orbit + game.az + Math.PI - angleOf(camp.position.x, camp.position.z);
+}
+function stepParty(dt, t) {
+  const on = waiting() && !tuning;
+  if (on && evening === 0) game.state === 'title' ? layParty(...game.view) : layParty(shiba.dog.position.x, shiba.dog.position.z);
+  evening = clamp(evening + (on ? dt : -dt) / 1.6, 0, 1);
+  const e = ss(0, 1, evening), dx = camera.position.x - party.position.x, dz = camera.position.z - party.position.z, d = Math.hypot(dx, dz) || 1, [x, z] = toward(angleOf(dx, dz) - party.rotation.y, d); // where the camera is, as the ring sees it
+  scene.backgroundIntensity = lerp(1, .68, e); scene.environmentIntensity = lerp(.55, .5, e); glowSky.intensity = lerp(1.25, 1.2, e);
+  sun.intensity = lerp(3.6, 3.3, e); sun.color.copy(DAY).lerp(DUSK, e); scene.fog.color.copy(HAZY).multiplyScalar(lerp(1, .68, e));
+  party.visible = e > 0; party.position.y = (e - 1) * 2; // rises out of the lawn, and sinks back into it
+  partyU.uTime.value = calm.matches ? 0 : t; partyU.uOn.value = e; partyU.uPx.value = renderer.domElement.height / 2 / Math.tan(camera.fov * Math.PI / 360); partyU.uCam.value.set(x / d, z / d);
+  snow.visible = !calm.matches;
+  for (const m of [...trees, camp]) { const s = ss(.25, 0, (m.position.x * x + m.position.z * z) / d / Math.hypot(m.position.x, m.position.z)); m.visible = s > 0; m.scale.setScalar(m.userData.tall * Math.max(s, .01)); }
+}
+
 /* ───────────────────────── Angle gauge ───────────────────────── */
 const gauge = new THREE.Group();
 const ink = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthTest: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
@@ -1341,8 +1501,7 @@ function sound(ac, out, kind, hz, vol, t) {
   else if (kind === 'bass') tone('triangle', hz, vol, .5);
   else hiss(ac, t, .11, 0).connect(filter(ac, 'highpass', 6500, .7)).connect(envelope(ac, t, .003, vol, .1)).connect(out);
 }
-let music = true, band, carol = 0, note = 0, began = 0;
-try { music = localStorage.getItem('shiba-kick-music') !== 'false'; } catch {}
+let music = false, band, carol = 0, note = 0, began = 0;
 function playMusic() { // called often: queues whatever is due in the next second
   if (!audio || audio.state !== 'running' || !music) return;
   if (!band) { band = audio.createGain(); band.connect(audio.destination); }
@@ -1357,13 +1516,11 @@ function playMusic() { // called often: queues whatever is due in the next secon
 }
 const MUSIC = .5; // volume, under the barks and kicks
 setInterval(playMusic, 250);
-$('music').setAttribute('aria-checked', music);
 $('music').addEventListener('click', () => {
   music = !music; $('music').setAttribute('aria-checked', music); $('music').blur();
   if (!music && band) { band.gain.setTargetAtTime(0, audio.currentTime, .08); const old = band; band = null; began = 0; setTimeout(() => old.disconnect(), 600); } // fade out; it starts the carol again when switched back on
-  try { localStorage.setItem('shiba-kick-music', music); } catch {}
 });
-for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => { unlockAudio(); }); // the first tap or key anywhere starts it
+for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => { unlockAudio(); }); // the first tap or key anywhere allows it
 document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.suspend() : audio.resume(); }); // quiet when the tab is out of sight
 
 let audio;
@@ -1461,7 +1618,7 @@ function toast(s, ms = 1300) {
 function go(state) { game.state = state; game.t = 0; game.step = 1; } // aiming goes in three steps: 1 = direction, 2 = height, 3 = power
 
 function shiftWorld(dx, dz) { // everything together, camera and all: nothing looks any different
-  for (const p of [shiba.dog.position, ...(friend ? [friend.dog.position] : []), poo.position, eye, look, camera.position, lawn.position, ...relics.map(r => r.o.position), ...fallen.map(c => c.p), ...strands.map(c => c.p), ...ribbons.map(c => c.p), ...sparks.map(c => c.p)]) { p.x += dx; p.z += dz; }
+  for (const p of [shiba.dog.position, ...(friend ? [friend.dog.position] : []), poo.position, eye, look, camera.position, lawn.position, party.position, ...relics.map(r => r.o.position), ...fallen.map(c => c.p), ...strands.map(c => c.p), ...ribbons.map(c => c.p), ...sparks.map(c => c.p)]) { p.x += dx; p.z += dz; }
   const tile = 160 / 110; lawn.position.x %= tile; lawn.position.z %= tile; // the ground's pattern repeats, so it never runs out
   for (const l of litter) { l.x += dx; l.z += dz; }
   for (const v of [lawnU.uShift.value, lawnU.uMid.value]) { v.x += dx; v.y += dz; }
@@ -1569,7 +1726,7 @@ function menu(on) {
   $('hud').style.opacity = on ? 0 : 1;
 }
 $('play').addEventListener('click', () => {
-  const again = game.state === 'over';
+  const again = game.state === 'over'; dropAll();
   if (again) { game.round = 1; game.score = 0; setupRound(true); }
   if (game.state === 'title') { layOut(); game.az = orbit; orbit = 0; }
   game.next = null; unlockAudio(); bark(); menu(false); $('play').blur(); pose.lookTo = 1; pose.nodTo = 0; go('rise'); if (again) game.t = -1.2; // time to squat
@@ -1628,7 +1785,7 @@ function bestTurn(x, z, face, wish, depth = 6, near = lying().filter(([a, b]) =>
 function stroll(who, other, dt) { // on the start screen: amble about in short stretches, stopping now and then to look about. who and other: game for the first dog, friend for the second
   const { dog } = shiba, to = who.goal;
   if (game.t > game.due - 2 && litter.length === MANY - 1) litter[0].going = true; // the lawn is full: the oldest makes way for the next
-  if (to && !to.again && goAgain(who, other)) Object.assign(to, { far: to.gone, rest: .7, sniff: false, again: true });
+  if (to && !to.again && !to.rests && goAgain(who, other)) Object.assign(to, { far: to.gone, rest: .7, sniff: false, again: true });
   if (to?.again && to.rest <= 0) {
     const f = [Math.cos(dog.rotation.y), -Math.sin(dog.rotation.y)];
     game.next = { home: dog.position.x - f[0] * .35, homeZ: dog.position.z - f[1] * .35, facing: f, due: rand(12, 20), theirs: who === friend }; who.goal = null; game.t = -1.2; pose.walk = 0; pose.lookTo = 1; pose.nodTo = 0;
@@ -1636,9 +1793,13 @@ function stroll(who, other, dt) { // on the start screen: amble about in short s
 }
 const theirGo = () => (game.next ?? game).theirs; // whether it's the second dog's go
 const squatNow = () => game.t < 0 ? ss(-1.2, -.1, game.t) : 1 - ss(3, 4.2, game.t);
-function watch(who, other, dt) { // stands still, looking at the other one
+function rest(who, home, dt) { // eases down to sit or lie at a stop, and back up again before it moves on
+  const { goal } = who, down = home && goal?.rests && goal.gone >= goal.far && goal.rest > 1 && !pose.walk;
+  for (const k of ['sit', 'lie']) pose[k] += clamp((down && goal.rests === k ? 1 : 0) - pose[k], -dt * 1.4, dt * 1.1);
+}
+function watch(who, other, dt) { // stays put, looking at the other one
   pose.walk = lerp(pose.walk, 0, 1 - Math.exp(-dt * 5)); if (pose.walk < .02) pose.walk = 0;
-  pose.lookTo = clamp(bearing(other.dog.position.x, other.dog.position.z) / 1.25, -1, 1); pose.nodTo = 0; who.goal = null;
+  pose.lookTo = clamp(bearing(other.dog.position.x, other.dog.position.z) / 1.25, -1, 1); pose.nodTo = 0; if (!who.goal?.rests) who.goal = null;
 }
 function amble(who, dt) { // one stretch after another, keeping clear of the other dog
   const { dog } = shiba, to = who.goal;
@@ -1647,14 +1808,17 @@ function amble(who, dt) { // one stretch after another, keeping clear of the oth
     const { x, z } = dog.position, near = [...lying(), ...body(shiba === friend ? first : friend)].filter(([a, b]) => Math.hypot(a - x, b - z) < 1.3);
     const turn = bestTurn(x, z, dog.rotation.y, side * rand(MOST), 6, near)[1];
     who.goal = { side, from: dog.rotation.y, turn, gone: 0, far: .15, rest: 0 };
-    if (rand() < .2) Object.assign(who.goal, rand() < .75 ? { rest: rand(3.5, 5.5), sniff: true } : { rest: rand(1.2, 3.2) }); // stop at the end of this stretch
+    if (rand() < .07) { // stop at the end of this stretch
+      const what = rand();
+      Object.assign(who.goal, what < .45 ? { rest: rand(3.5, 5.5), sniff: true } : what < .65 ? { rest: rand(5, 8), rests: 'sit' } : what < .8 ? { rest: rand(7, 11), rests: 'lie' } : { rest: rand(1.2, 3.2) });
+    }
   } else {
     const going = to.gone < to.far;
     if (!going) to.rest -= dt;
     pose.walk = lerp(pose.walk, going ? 1 : 0, 1 - Math.exp(-dt * (going ? 3.5 : 5))); // eases into its stride, and out of it
     if (pose.walk < .02 && !going) pose.walk = 0;
     const v = .36 * pose.walk;
-    if (going) { to.gone += v * dt; dog.rotation.y = to.from + to.turn * ss(.15, 1, to.gone / to.far); } // sets off straight, then eases through the turn
+    if (going) { to.gone += v * dt; dog.rotation.y = to.from + to.turn * Math.min(1, to.gone / to.far); } // turns at a steady rate as it goes
     walk(0, v, dt);
   }
 }
@@ -1671,7 +1835,8 @@ function stepFriend(dt, t) {
   const { goal } = friend;
   if (home) pose.squat = theirGo() ? squatNow() : 0;
   else if (!game.theirs || game.drop > 1.2) pose.squat = Math.max(0, pose.squat - dt * 1.2); // finishes first
-  if (!home && pose.squat) pose.walk = 0;
+  rest(friend, home, dt);
+  if (!home && (pose.squat || pose.sit || pose.lie)) pose.walk = 0;
   else if (!home) { // the game is on: runs off to the side, out of the picture
     const { az } = game.shotFrom, [rx, rz] = toward(az + Math.PI / 2, 1), side = Math.sign(p.x * rx + p.z * rz) || 1, far = Math.hypot(p.x, p.z) || 1;
     pose.walk = lerp(pose.walk, 1, 1 - Math.exp(-dt * 6)); pose.lookTo = pose.nodTo = 0;
@@ -1724,6 +1889,7 @@ function update(dt, t) {
     if (game.drop < 0 && game.t > (game.state === 'title' ? 1.5 : .1)) game.drop = 0;
     if (game.t >= 0) dropPoo(dt);
   }
+  stepTossed(dt);
   if (game.state === 'title') {
     pose.squat = theirGo() ? 0 : squatNow();
     if (theirGo() && friend && game.t < 5 && !tuning) watch(game, friend, dt);
@@ -1736,6 +1902,7 @@ function update(dt, t) {
   pose.hush = lerp(pose.hush, tuning || game.state === 'win' ? 0 : pose.hushTo, 1 - Math.exp(-dt * 9));
   const { goal } = game; // nose down for most of a sniffing stop, and up again before it moves on
   pose.sniff = lerp(pose.sniff, game.state === 'title' && !tuning && goal?.sniff && goal.gone >= goal.far && goal.rest > .8 ? 1 : 0, 1 - Math.exp(-dt * 4));
+  rest(game, game.state === 'title' && !tuning, dt);
   glanceIn -= dt;
   if (glanceIn < 0 && !tuning && pose.squat < .5 && !['win', 'lose', 'over'].includes(game.state)) { // up on its feet: always looking around, checking back on the player often
     const from = pose.lookTo;
@@ -1745,7 +1912,7 @@ function update(dt, t) {
   }
   if (game.state === 'rise') {
     pose.squat = game.t < 0 ? ss(-1.2, -.1, game.t) : Math.min(pose.squat, 1 - ss(1, 1.8, game.t));
-    if (game.drop > 1.2 && !pose.squat) { trotToSpot(dt); if (game.t > 1.2) { pose.lookTo = 0; go('trot'); } }
+    if (game.drop > 1.2 && !pose.squat && !pose.sit && !pose.lie) { trotToSpot(dt); if (game.t > 1.2) { pose.lookTo = 0; go('trot'); } }
   }
   if (game.state === 'trot') {
     if (trotToSpot(dt)) { pose.lookTo = 1.15 * Math.sign(bearing(poo.position.x, poo.position.z)); go('aim'); }
@@ -1817,7 +1984,10 @@ function update(dt, t) {
 const eye = V(), look = V(), eyeTo = V(), lookTo = V();
 let snap = true;
 const waiting = () => ['title', 'over'].includes(game.state);
+let idle = 0, turned = false; // seconds since the view was last touched, and whether it has ever been dragged round
 function frameCamera(dt) {
+  idle = fingers.size || !waiting() || tuning ? 0 : idle + dt;
+  if (!calm.matches && !turned) orbit += dt * .08 * (1 + FILM.drift / 10) * ss(1.5, 4, idle); // on a waiting screen, until the first drag: drifts slowly round, once in about 80 seconds at drift 0
   if (!tuning && !waiting()) { // playing: swing back to the normal view
     const back = Math.exp(-dt * 4); orbit = Math.atan2(Math.sin(orbit), Math.cos(orbit)) * back; tilt *= back; zoom = lerp(1, zoom, back);
   }
@@ -1830,21 +2000,24 @@ function frameCamera(dt) {
     eyeTo.set(lookTo.x - Math.cos(orbit) * flat, lookTo.y + Math.sin(rise) * d, lookTo.z + Math.sin(orbit) * flat);
   } else if (close) {
     const { back, room } = game, done = ['lose', 'over'].includes(game.state), x = done ? shiba.dog.position.x : game.view[0] - .35 * (1 - back), z = done ? 0 : game.view[1]; // stays put while the dog strolls
-    const d = Math.max(1, Math.max(.72 / tanH, .5 / tanV) * (1 + .6 * back) * room * zoom); // never pinched right into the dog
+    const d = Math.max(1, Math.max(.72 / tanH, .5 / tanV) * (1 + .6 * back) * room * zoom * 1.08 ** FILM.distance); // never pinched right into the dog
     lookTo.set(x - (wide ? .22 - .1 * back : 0), wide ? .27 : .12, z);
     eyeTo.set(x - .35 * d, .27 + d * .13, z + d);
     // turn the whole view around the dog by the dragged angles, so it keeps its place on screen
     const mid = V(x, .27, z), arm = eyeTo.clone().sub(mid), up = V(0, 1, 0), level = Math.asin(arm.y / arm.length()), side = up.clone().cross(arm).normalize();
-    const lift = done ? 0 : (room - 1) * .5; // looks down on a fuller lawn, so everything can be seen
-    tilt = clamp(tilt, Math.asin(-.2 / arm.length()) - level, 1.3 - level - lift); // never under the grass
-    for (const p of [eyeTo, lookTo]) p.sub(mid).applyAxisAngle(side, -tilt - lift).applyAxisAngle(up, orbit + game.az).add(mid);
+    const lift = (done ? 0 : (room - 1) * .5) + FILM.height * .05; // looks down on a fuller lawn, so everything can be seen
+    const low = Math.asin(-.2 / arm.length()) - level - lift; // just above the grass
+    tilt = clamp(tilt, low - .4, 1.3 - level - lift);
+    const under = Math.max(0, low - tilt) / .4, near = 1 - .35 * under; // dragged further still: slides in along the ground and looks up
+    for (const p of [eyeTo, lookTo]) { p.sub(mid).applyAxisAngle(side, -Math.max(tilt, low) - lift).applyAxisAngle(up, orbit + game.az); p.x *= near; p.z *= near; }
+    lookTo.y = lookTo.y * near + under * arm.length() * .07 * Math.min(1, camera.aspect) ** 2; eyeTo.add(mid); lookTo.add(mid); lookTo.y += FILM.aim * .03;
   } else {
-    const { az, up } = game.shotFrom, [cx, cz] = toward(az, Math.cos(up)), out = V(cx, Math.sin(up), cz), right = UP.clone().cross(out).normalize(), top = out.clone().cross(right);
+    const { az } = game.shotFrom, up = clamp(game.shotFrom.up + FILM.playHeight * .06, .06, 1.4), [cx, cz] = toward(az, Math.cos(up)), out = V(cx, Math.sin(up), cz), right = UP.clone().cross(out).normalize(), top = out.clone().cross(right);
     const [nx, nz] = toward(game.face, .55), { x, z } = poo.position, mid = V(x / 2, .22, z / 2); let d = 0;
     for (const p of [V(-nx, .62, -nz), V(-nx, 0, -nz), V(nx, .7, nz), V(x * 1.1, 0, z * 1.1), V(x * 1.1, .3, z * 1.1)]) { // far enough back to fit all of these in
       p.sub(mid); d = Math.max(d, p.dot(out) + Math.max(Math.abs(p.dot(right)) / tanH / .85, Math.abs(p.dot(top)) / tanV / .62));
     }
-    lookTo.copy(mid); eyeTo.copy(mid).addScaledVector(out, d);
+    lookTo.copy(mid); eyeTo.copy(mid).addScaledVector(out, d * 1.08 ** FILM.playDistance);
   }
   const k = snap ? 1 : 1 - Math.exp(-dt * (tuning || Math.abs(orbit) + Math.abs(tilt) + Math.abs(zoom - 1) > .01 ? 9 : 2.6)); snap = false;
   const arm = eye.clone().sub(look), to = eyeTo.clone().sub(lookTo), from = angleOf(arm.x, arm.z); // swings round in an arc, never through the dog
@@ -1852,17 +2025,95 @@ function frameCamera(dt) {
   look.lerp(lookTo, k); eye.set(look.x + ax, look.y + lerp(arm.y, to.y, k), look.z + az);
   camera.position.copy(eye); camera.lookAt(look);
   if (quake > .01 && !tuning && !calm.matches) {
-    const t = performance.now() / 1000, by = quake * eye.distanceTo(look) * .014;
-    camera.translateX(Math.sin(t * 61) * by); camera.translateY(Math.sin(t * 73 + 1) * by); camera.rotateZ(Math.sin(t * 47) * quake * .012);
+    const t = performance.now() / 1000, shake = quake * (1 + FILM.shake / 10), by = shake * eye.distanceTo(look) * .014;
+    camera.translateX(Math.sin(t * 61) * by); camera.translateY(Math.sin(t * 73 + 1) * by); camera.rotateZ(Math.sin(t * 47) * shake * .012);
   }
 }
 function resize() {
-  const w = innerWidth, h = innerHeight; camera.aspect = w / h;
-  if (tuning) w > h ? camera.setViewOffset(w, h, 160, 0, w, h) : camera.setViewOffset(w, h, 0, h * .23, w, h); // keep clear of the panel
+  const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.fov = 28 + FILM.lens * 1.4;
+  if (tuning || filming) w > h ? camera.setViewOffset(w, h, 160, 0, w, h) : camera.setViewOffset(w, h, 0, h * .23, w, h); // keep clear of the panel
   else camera.clearViewOffset();
   renderer.setSize(innerWidth, innerHeight, false); snap = true;
 }
 addEventListener('resize', resize);
+
+/* ───────────────────────── Picking up and throwing the gifts on the waiting screens ───────────────────────── */
+let tossed = []; // in hand or in the air, as { l, p, v, ... }. l: its entry in litter, or null for the latest gift
+const pointAt = e => V(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, .5).unproject(camera).sub(camera.position).normalize();
+function giftAt(e) { // the one under the pointer, if any: { l, p }
+  if (!waiting() || tuning) return null;
+  const ray = pointAt(e), o = camera.position, metre = innerHeight / 2 / Math.tan(rad(camera.fov / 2)); let best = null, least = 1;
+  const miss = p => { const to = p.clone().sub(o), far = to.dot(ray); return [to.addScaledVector(ray, -far).length(), far]; }; // how wide of it the pointer is, and how far away it is
+  const all = litter.filter(l => !l.going).map(l => ({ l, p: V(l.x, l.y ?? 0, l.z) }));
+  if (game.state === 'title' && game.drop > LAND + .7 && !tossed.some(c => !c.l)) all.push({ l: null, p: V(game.home, 0, game.homeZ) });
+  for (const c of all) {
+    const [wide, far] = miss(c.p.clone().setY(c.p.y + HEART)), off = wide / Math.max(.13, 26 / metre * far); // easy to hit with a finger, even far off
+    if (off < least && !dogs().some(([x, z]) => { const [w, f] = miss(V(x, .3, z)); return w < .13 && f < far; })) { least = off; best = c; }
+  }
+  return best;
+}
+const dogs = () => [shiba, ...(friend ? [friend] : [])].flatMap(body);
+function hold(c, e) { // follows the pointer: up and sideways through the air, or closer over the grass
+  const ray = pointAt(e), o = camera.position, n = camera.getWorldDirection(V()).setY(0).normalize(), at = k => o.clone().addScaledVector(ray, k);
+  let p = at(c.from.clone().sub(o).dot(n) / Math.max(.1, ray.dot(n)));
+  if (p.y < HEART && ray.y < 0) p = at((HEART - o.y) / ray.y);
+  p.y = clamp(p.y - HEART, 0, 2);
+  const x = p.x - party.position.x, z = p.z - party.position.z, k = Math.min(1, YARD / (Math.hypot(x, z) || 1)); p.x = party.position.x + x * k; p.z = party.position.z + z * k;
+  c.to = p; c.path = [...(c.path ?? []).filter(s => e.timeStamp - s.t < 100), { t: e.timeStamp, p }];
+}
+const YARD = 2.6; // they stay inside the ring of trees
+function throwIt(c, e) {
+  const [a] = c.path.filter(s => e.timeStamp - s.t < 100), b = c.path.at(-1);
+  c.held = false; view.style.cursor = '';
+  if (a && b.t > a.t) c.v.copy(b.p).sub(a.p).multiplyScalar(1000 / Math.max(16, b.t - a.t));
+  c.v.addScaledVector(camera.getWorldDirection(V()).setY(0).normalize(), Math.max(0, c.v.y) * .5).clampLength(0, 4.5); // a flick upwards also sends it further away
+  c.wx = c.v.z * 4; c.wz = -c.v.x * 4;
+}
+function place(c) { // puts the gift itself where c is
+  if (c.l) Object.assign(c.l, { x: c.p.x, z: c.p.z, y: c.p.y, rx: c.rx, rz: c.rz });
+  else {
+    game.home = c.p.x; game.homeZ = c.p.z; poo.position.set(c.p.x, .004 + c.p.y, c.p.z); tumble(poo, c.rx, c.rz);
+    lawnU.uPoo.value.set(c.p.x, c.p.z, c.p.y < .05 ? .15 : .001);
+  }
+}
+function stepTossed(dt) {
+  if (!tossed.length) return;
+  const upright = a => Math.round(a / Math.PI / 2) * Math.PI * 2;
+  tossed = tossed.filter(c => {
+    const { p, v } = c;
+    if (c.l && !litter.includes(c.l)) return false; // it was the oldest, and made way
+    if (c.held) p.lerp(c.to, 1 - Math.exp(-dt * 25));
+    else {
+      v.y -= G * dt; p.addScaledVector(v, dt); c.rx += c.wx * dt; c.rz += c.wz * dt;
+      for (const [x, z, r, h] of [...dogs().map(([x, z]) => [x, z, .19, .42]), ...relics.filter(q => q.o.geometry === rock.geometry).map(({ o }) => [o.position.x, o.position.z, .32, .5])]) { // bounces off dogs and rocks
+        const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || .001, into = (v.x * dx + v.z * dz) / d;
+        if (d > r || p.y > h) continue;
+        p.x = x + dx / d * r; p.z = z + dz / d * r; if (into < 0) { v.x -= 1.4 * into * dx / d; v.z -= 1.4 * into * dz / d; }
+      }
+      const x = p.x - party.position.x, z = p.z - party.position.z, d = Math.hypot(x, z) || 1, out = (v.x * x + v.z * z) / d;
+      if (d > YARD && out > 0) { v.x -= out * x / d; v.z -= out * z / d; }
+      const right = V(1, 0, 0).applyQuaternion(camera.quaternion), seen = p.clone().project(camera).x, off = v.dot(right) * Math.sign(seen);
+      if (Math.abs(seen) > .85 && off > 0) v.addScaledVector(right, -1.4 * off * Math.sign(seen)); // bounces off the sides of the screen, so it's never lost
+      if (p.y <= 0) {
+        p.y = 0;
+        if (v.y < -.9) { v.y *= -.38; v.x *= .6; v.z *= .6; c.wx *= .5; c.wz *= .5; }
+        else { // comes to rest the right way up, nudging the others aside
+          const k = Math.exp(-dt * 7), to = 1 - Math.exp(-dt * 10); v.set(v.x * k, 0, v.z * k); c.wx = c.wz = 0;
+          c.rx = lerp(c.rx, upright(c.rx), to); c.rz = lerp(c.rz, upright(c.rz), to); c.calm = Math.min(1, c.calm + dt * 2);
+          makeRoom([[p.x, p.z, .26 * c.calm]], c.l);
+          if (c.l && game.state === 'title' && game.drop > LAND) { const x = p.x - game.home, z = p.z - game.homeZ || .001, d = Math.hypot(x, z), r = .27 * c.calm; if (d < r) { p.x = game.home + x / d * r; p.z = game.homeZ + z / d * r; } }
+          if (c.calm === 1 && Math.hypot(v.x, v.z) < .03 && Math.abs(c.rx - upright(c.rx)) + Math.abs(c.rz - upright(c.rz)) < .02) { c.rx = c.rz = 0; place(c); return false; }
+        }
+      }
+    }
+    place(c); return true;
+  });
+  layLitter();
+}
+function dropAll() { // straight down, for when the game starts
+  for (const c of tossed) { c.p.y = c.rx = c.rz = 0; place(c); }
+  tossed = []; view.style.cursor = ''; layLitter();
+}
 
 /* ───────────────────────── Input ───────────────────────── */
 const TURN = Math.PI / 4; // how far round it can aim either way
@@ -1879,20 +2130,28 @@ function aimAt(e) {
 const view = $('view');
 const fingers = new Map(); // where each finger or the mouse is held down
 const spread = () => { const [a, b] = fingers.values(); return Math.hypot(a.x - b.x, a.y - b.y); };
-for (const type of ['pointerup', 'pointercancel']) view.addEventListener(type, e => fingers.delete(e.pointerId));
+for (const type of ['pointerup', 'pointercancel']) view.addEventListener(type, e => { fingers.delete(e.pointerId); const c = tossed.find(c => c.held && c.id === e.pointerId); if (c) throwIt(c, e); });
 view.addEventListener('pointerdown', e => {
   fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (tuning || waiting()) view.setPointerCapture(e.pointerId);
+  const gift = fingers.size === 1 && !e.button && giftAt(e);
+  if (gift) {
+    tossed = tossed.filter(c => c.l !== gift.l); // caught in mid-air
+    const c = { ...gift, from: gift.p.clone(), v: V(), rx: 0, rz: 0, wx: 0, wz: 0, calm: 0, held: true, id: e.pointerId }; hold(c, e); tossed.push(c); view.style.cursor = 'grabbing';
+  }
   if (game.state !== 'aim' || !e.isPrimary || e.button) return;
   unlockAudio(); view.setPointerCapture(e.pointerId); game.aiming = true; grip = { x: e.clientX, y: e.clientY, angle: game.angle, turn: game.turn };
 });
 view.addEventListener('pointermove', e => {
+  const mine = tossed.find(c => c.held);
+  if (mine) { if (mine.id === e.pointerId) hold(mine, e); return; }
+  if (!e.buttons && e.pointerType === 'mouse') view.style.cursor = giftAt(e) ? 'grab' : '';
   if (fingers.has(e.pointerId)) {
     const pinching = fingers.size === 2, from = pinching && spread();
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinching && waiting() && !tuning) { zoom = clamp(zoom * from / Math.max(1, spread()), .35, 1.4); return; } // two fingers zoom, one turns the view
   }
-  if ((tuning || waiting()) && e.buttons) { orbit += e.movementX * .008; tilt = clamp(tilt + e.movementY * .008, -.9, 1.3); if (tuning === 'face') orbit = clamp(orbit, -1.7, 1.7); }
+  if ((tuning || waiting()) && e.buttons) { if (!tuning) turned = true; orbit += e.movementX * .008; tilt = clamp(tilt + e.movementY * .008, -.9, 1.3); if (tuning === 'face') orbit = clamp(orbit, -1.7, 1.7); }
   if (game.aiming && e.isPrimary) aimAt(e);
 });
 view.addEventListener('pointerup', e => { if (game.aiming && e.isPrimary) { aimAt(e); settle(); } });
@@ -1903,7 +2162,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' && !e.repeat && game.state === 'aim') { e.preventDefault(); game.step = 3; game.aiming = true; game.power = 0; } // charges from any step
 });
 addEventListener('keydown', e => { // Esc shows and hides the display switches and the editors
-  if (e.code === 'Escape' && !e.repeat && !tuning) for (const id of ['fast', 'extra', 'wire', 'face', 'body']) $(id).hidden = !$(id).hidden;
+  if (e.code === 'Escape' && !e.repeat && !tuning) for (const id of ['fast', 'extra', 'wire', 'film', 'face', 'body']) $(id).hidden = !$(id).hidden;
 });
 addEventListener('keyup', e => {
   if (e.code === 'Space' && game.state === 'aim' && game.step === 3 && game.aiming) settle();
@@ -1969,7 +2228,7 @@ const SLIDERS = {
     Eyes: { eyeSize: 'Size', eyeSpacing: 'Distance apart', eyeHeight: 'Height', eyeTilt: 'Tilt', eyeRound: 'Roundness', eyePoint: 'Pointed inner corner', eyeRim: 'Dark rim' },
     Nose: { noseSize: 'Size', noseWidth: 'Width', noseHeight: 'Height', noseRound: 'Roundness', nostrils: 'Nostril size', noseGroove: 'Middle groove', noseTexture: 'Bumpy skin' },
     Muzzle: { stopAngle: 'Forehead to nose angle', noseLength: 'Nose length', muzzleLength: 'Muzzle length (nose and jaw)', muzzleSize: 'Muzzle thickness', muzzleRound: 'Round front (around the teeth)' },
-    Mouth: { smileWidth: 'Smile width', smileCurve: 'Smile curve', mouthOpen: 'How open', teeth: 'Teeth length' },
+    Mouth: { smileWidth: 'Smile width', smileCurve: 'Smile curve', mouthOpen: 'How open', teeth: 'Teeth length', lipSize: 'Lip size (height)', lipThick: 'Lip thickness' },
     Jaw: { jawHeight: 'Height', jawLength: 'Length', jawWidth: 'Width', chinSize: 'Chin depth' },
     'Forehead markings': { browPoint: 'Middle point (how far down)', browWhite: 'White above the eyes', browWidth: 'White arches apart' },
     'Cheeks and ears': { cheeks: 'Cheek size', ears: 'Ear height', earWidth: 'Ear width', earHole: 'Ear hole size' },
@@ -1981,9 +2240,22 @@ const SLIDERS = {
     Tail: { tailSize: 'Size', tailCurl: 'Curl' },
     'Fur length': { furBody: 'Body', furArms: 'Upper arms (front)', furLegs: 'Upper legs (back)', furTail: 'Tail' },
   },
+  camera: {
+    'Waiting screen': { distance: 'Distance', height: 'Height', aim: 'Look down or up', drift: 'Turning speed (-10 = still)' },
+    'While playing': { playDistance: 'Distance', playHeight: 'Height' },
+    'All screens': { lens: 'Wide angle', shake: 'Shake (-10 = none)' },
+  },
 };
-let inputs = [];
-const showFace = () => inputs.forEach(i => { i.value = FACE[i.name]; i.previousElementSibling.textContent = FACE[i.name]; });
+let inputs = [], filming = false; // filming: the panel is open on the camera, with the game still running
+const values = () => filming ? FILM : FACE;
+const showFace = () => inputs.forEach(i => { i.value = values()[i.name]; i.previousElementSibling.textContent = values()[i.name]; });
+function fillPanel(part, help) {
+  $('faceTitle').textContent = 'Adjust ' + part; $('faceShut').parentElement.hidden = part !== 'face'; $('faceHelp').textContent = help;
+  $('faceSliders').innerHTML = Object.entries(SLIDERS[part]).map(([group, items]) => `<fieldset class="mt-5"><legend class="font-bold">${group}</legend>${
+    Object.entries(items).map(([key, label]) => `<label class="mt-2 grid grid-cols-[1fr_auto] text-sm">${label}<output class="tabular-nums"></output>
+      <input type="range" name="${key}" min="${['noseGroove', 'noseTexture'].includes(key) ? 0 : -10}" max="10" class="col-span-2 mt-1 h-6 w-full cursor-pointer accent-shiba"></label>`).join('')}</fieldset>`).join('');
+  inputs = [...$('faceSliders').querySelectorAll('input')]; showFace(); $('faceSliders').parentElement.scrollTop = 0;
+}
 
 function rebuild() { // build a new dog from FACE and swap it in
   const old = shiba;
@@ -2007,27 +2279,26 @@ function resculpt() { // the shape changed
 }
 let sculptTimer;
 $('faceSliders').addEventListener('input', e => {
-  FACE[e.target.name] = +e.target.value; showFace();
-  $('faceText').hidden = true; clearTimeout(sculptTimer); sculptTimer = setTimeout(resculpt, 120);
+  values()[e.target.name] = +e.target.value; showFace(); $('faceText').hidden = true;
+  if (e.target.name === 'drift') turned = false; // turns again, to show the speed
+  if (filming) return reframe();
+  clearTimeout(sculptTimer); sculptTimer = setTimeout(resculpt, 120);
 });
-$('faceReset').addEventListener('click', () => { for (const { name } of inputs) FACE[name] = DESIGNED[name]; showFace(); resculpt(); }); // only the open half
+$('faceReset').addEventListener('click', () => { for (const { name } of inputs) values()[name] = (filming ? FILMED : DESIGNED)[name]; showFace(); filming ? reframe() : resculpt(); }); // only the open half
 $('faceCopy').addEventListener('click', async () => {
-  const box = $('faceText'); box.value = JSON.stringify(FACE); box.hidden = false; box.select(); // stays visible in case copying is blocked
+  const box = $('faceText'); box.value = JSON.stringify(values()); box.hidden = false; box.select(); // stays visible in case copying is blocked
   try { await navigator.clipboard.writeText(box.value); toast('Copied'); } catch { if (document.execCommand('copy')) toast('Copied'); }
 });
 let strolling; // where it was when an editor opened
 function tune(part) { // 'face', 'body', or '' to close
-  const from = tuning; tuning = part; orbit = { face: .5, body: 1.2 }[part] ?? 0; tilt = part ? .08 : 0;
+  filming = false;
+  dropAll(); const from = tuning; tuning = part; orbit = { face: .5, body: 1.2 }[part] ?? 0; tilt = part ? .08 : 0;
   menu(!part); $('hud').style.opacity = 0; $('facePanel').hidden = !part; $('faceText').hidden = true;
   if (part) {
     game.t = Math.max(game.t, 4.5); game.drop = Math.max(game.drop, 2); // up on its feet, gift already dropped
   if (waiting()) { strolling = [shiba.dog.position.clone(), shiba.dog.rotation.y]; shiba.dog.rotation.y = Math.PI; pose.walk = 0; game.goal = game.next = null; } // stands still, side on
     pose.lookTo = pose.nodTo = pose.sad = 0; $('faceShut').checked = false;
-    $('faceTitle').textContent = 'Adjust ' + part; $('faceShut').parentElement.hidden = part === 'body';
-    $('faceSliders').innerHTML = Object.entries(SLIDERS[part]).map(([group, items]) => `<fieldset class="mt-5"><legend class="font-bold">${group}</legend>${
-      Object.entries(items).map(([key, label]) => `<label class="mt-2 grid grid-cols-[1fr_auto] text-sm">${label}<output class="tabular-nums"></output>
-        <input type="range" name="${key}" min="${['noseGroove', 'noseTexture'].includes(key) ? 0 : -10}" max="10" class="col-span-2 mt-1 h-6 w-full cursor-pointer accent-shiba"></label>`).join('')}</fieldset>`).join('');
-    inputs = [...$('faceSliders').querySelectorAll('input')]; showFace(); $('faceSliders').parentElement.scrollTop = 0;
+    fillPanel(part, 'Drag the dog sideways, up or down to turn the view.');
   }
   else if (strolling) { shiba.dog.position.copy(strolling[0]); shiba.dog.rotation.y = strolling[1]; strolling = null; }
   if (!part && friend) rebuildFriend(); // catches up with any changes
@@ -2035,23 +2306,35 @@ function tune(part) { // 'face', 'body', or '' to close
   resize(); $(part ? 'faceDone' : from).focus({ preventScroll: true });
 }
 for (const part of ['face', 'body']) $(part).addEventListener('click', () => tune(part));
-$('faceDone').addEventListener('click', () => tune(''));
+$('faceDone').addEventListener('click', () => filming ? film(false) : tune(''));
+
+function reframe() {
+  resize();
+  try { localStorage.setItem('shiba-kick-camera', JSON.stringify(FILM)); } catch {}
+}
+function film(on) { // the camera panel: open on any screen, so each view can be adjusted while looking at it
+  filming = on; $('facePanel').hidden = !on; $('faceText').hidden = true;
+  if (on) fillPanel('camera', 'Changes show straight away. Start a game to see the playing view.');
+  resize(); $(on ? 'faceDone' : 'film').focus({ preventScroll: true });
+}
+$('film').addEventListener('click', () => { if (!tuning) film(!filming); });
+$('facePanel').addEventListener('keydown', e => { if (e.code !== 'Escape') e.stopPropagation(); }); // arrows and space work the sliders here, not the kick
 
 /* ───────────────────────── Start ───────────────────────── */
 resize();
 setTimeout(() => { // let the page paint before the sculpting work
   shiba = buildDog(); friend = { ...buildDog(true), pose: { ...pose, squat: 0 }, goal: null, glance: 2 }; applyQuality();
-  setupRound(); go('title'); unlockAudio(); // a few browsers allow music straight away
+  setupRound(); go('title');
   orbit = -2.3 + Math.random() * 2.6; tilt = -.25 + Math.random() * .35; // open on a new view each time: anywhere his face shows, from down in the grass to just above him
-  placeFriend();
-  $('play').disabled = $('face').disabled = $('body').disabled = false; introduce();
+  placeFriend(); layParty(...game.view);
+  $('play').disabled = $('film').disabled = $('face').disabled = $('body').disabled = false; introduce();
   let last = performance.now(), slow = 0;
   renderer.setAnimationLoop(now => {
     const ms = now - last, dt = clamp(ms / 1000, 0, .033); last = now;
     slow = ms > (PHONE ? 40 : 24) && ms < 200 ? slow + 1 : Math.max(0, slow - 1); // drop resolution if frames keep running late (iPhones in Low Power Mode always run at 33 ms)
     if (slow > 30 && renderer.getPixelRatio() > (PHONE ? 1.7 : .8)) { renderer.setPixelRatio(renderer.getPixelRatio() * .8); slow = 0; }
     lawnU.uTime.value = now / 1000;
-    frameCamera(dt); update(dt, now / 1000);
+    frameCamera(dt); update(dt, now / 1000); stepParty(dt, now / 1000);
     renderer.render(scene, camera);
   });
 }, 60);
