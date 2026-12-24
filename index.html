@@ -54,6 +54,9 @@
   Music
 </button>
 <button id="film" hidden disabled type="button" class="absolute left-4 top-[16.5rem] z-10 cursor-pointer rounded-full py-1.5 pr-2 font-bold underline decoration-2 underline-offset-4 hover:text-shiba focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream sm:left-6 sm:top-[17rem] [text-shadow:0_1px_6px_rgb(20_30_5/.7)]">Adjust camera</button>
+<button id="record" hidden disabled type="button" class="absolute left-4 top-[19rem] z-10 flex cursor-pointer items-center gap-2 rounded-full py-1.5 pr-2 font-bold tabular-nums hover:text-shiba focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream sm:left-6 sm:top-[19.5rem] [&[hidden]]:hidden [text-shadow:0_1px_6px_rgb(20_30_5/.7)]">
+  <span class="size-4 rounded-full bg-red-600 ring-2 ring-cream"></span><span id="recordText">Record video</span>
+</button>
 <div id="angle" class="pointer-events-none absolute left-0 top-0 font-display text-2xl tabular-nums opacity-0 [text-shadow:0_1px_6px_rgb(20_30_5/.8)]"></div>
 <div id="toast" aria-live="polite" class="pointer-events-none absolute inset-x-0 top-[24%] text-center font-display text-3xl opacity-0 transition-opacity duration-300 sm:text-5xl [text-shadow:0_2px_12px_rgb(20_30_5/.7)]"></div>
 <div id="hint" class="pointer-events-none absolute inset-x-4 bottom-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-lg font-bold opacity-0 transition-opacity duration-300 [text-shadow:0_1px_6px_rgb(20_30_5/.8)]"></div>
@@ -1504,7 +1507,7 @@ function sound(ac, out, kind, hz, vol, t) {
 let music = false, band, carol = 0, note = 0, began = 0;
 function playMusic() { // called often: queues whatever is due in the next second
   if (!audio || audio.state !== 'running' || !music) return;
-  if (!band) { band = audio.createGain(); band.connect(audio.destination); }
+  if (!band) { band = audio.createGain(); band.connect(audio.out); }
   if (!began) { began = audio.currentTime + .15; note = 0; band.gain.cancelScheduledValues(0); band.gain.setValueAtTime(MUSIC, audio.currentTime); }
   for (;;) {
     const { list, length } = score[carol];
@@ -1526,7 +1529,7 @@ document.addEventListener('visibilitychange', () => { if (audio) document.hidden
 let audio;
 function unlockAudio() { // browsers only allow sound after a tap or key press
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!audio && AC) audio = new AC();
+  if (!audio && AC) { audio = new AC(); audio.out = audio.createGain(); audio.out.connect(audio.destination); } // every sound goes through out, so a recording can listen in
   if (audio && audio.state !== 'running') audio.resume().then(playMusic);
 }
 function envelope(ac, t, attack, peak, length, hold = 0) {
@@ -1555,23 +1558,23 @@ function playKick(ac) {
   // claws ripping through grass
   const rip = filter(ac, 'bandpass', 1500 * v, .7);
   rip.frequency.setValueAtTime(1500 * v, t); rip.frequency.exponentialRampToValueAtTime(4200 * v, t + .16);
-  hiss(ac, t, .24, 1).connect(rip).connect(envelope(ac, t, .035, 1.1, .24)).connect(ac.destination);
+  hiss(ac, t, .24, 1).connect(rip).connect(envelope(ac, t, .035, 1.1, .24)).connect(ac.out);
   // soil thump
   const o = ac.createOscillator(); o.frequency.setValueAtTime(150 * v, t); o.frequency.exponentialRampToValueAtTime(48, t + .13);
-  o.connect(envelope(ac, t, .006, .5, .16)).connect(ac.destination); o.start(t); o.stop(t + .17);
+  o.connect(envelope(ac, t, .006, .5, .16)).connect(ac.out); o.start(t); o.stop(t + .17);
 }
 function playQuake(ac) { // rumbles while it squeezes, then booms as it lands
   const t = ac.currentTime, hit = t + LAND;
-  hiss(ac, t, 2.4, .6).connect(filter(ac, 'lowpass', 130, 1)).connect(envelope(ac, t, LAND, 1.6, 2.4)).connect(ac.destination);
+  hiss(ac, t, 2.4, .6).connect(filter(ac, 'lowpass', 130, 1)).connect(envelope(ac, t, LAND, 1.6, 2.4)).connect(ac.out);
   const o = ac.createOscillator(); o.frequency.setValueAtTime(110, hit); o.frequency.exponentialRampToValueAtTime(32, hit + .4);
-  o.connect(envelope(ac, hit, .008, .8, .7)).connect(ac.destination); o.start(hit); o.stop(hit + .72);
+  o.connect(envelope(ac, hit, .008, .8, .7)).connect(ac.out); o.start(hit); o.stop(hit + .72);
 }
 function playTwinkle(ac) {
-  ['G6', 'B6', 'D7', 'G7'].forEach((n, i) => sound(ac, ac.destination, 'bell', pitch(n), .07, ac.currentTime + i * .07));
+  ['G6', 'B6', 'D7', 'G7'].forEach((n, i) => sound(ac, ac.out, 'bell', pitch(n), .07, ac.currentTime + i * .07));
 }
 function playBark(ac, delay = 0) {
   const t = ac.currentTime + delay, v = .94 + Math.random() * .12, len = .19;
-  const out = envelope(ac, t, .012, .95, len, .09); out.connect(ac.destination);
+  const out = envelope(ac, t, .012, .95, len, .09); out.connect(ac.out);
   const throat = ac.createGain();
   for (const [type, ratio, level] of [['sawtooth', 1, .6], ['square', .503, .22]]) {
     const o = ac.createOscillator(), g = ac.createGain(); o.type = type; g.gain.value = level;
@@ -2035,7 +2038,7 @@ function resize() {
   else camera.clearViewOffset();
   renderer.setSize(innerWidth, innerHeight, false); snap = true;
 }
-addEventListener('resize', resize);
+addEventListener('resize', () => { stopRecording(); resize(); });
 
 /* ───────────────────────── Picking up and throwing the gifts on the waiting screens ───────────────────────── */
 let tossed = []; // in hand or in the air, as { l, p, v, ... }. l: its entry in litter, or null for the latest gift
@@ -2162,7 +2165,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' && !e.repeat && game.state === 'aim') { e.preventDefault(); game.step = 3; game.aiming = true; game.power = 0; } // charges from any step
 });
 addEventListener('keydown', e => { // Esc shows and hides the display switches and the editors
-  if (e.code === 'Escape' && !e.repeat && !tuning) for (const id of ['fast', 'extra', 'wire', 'film', 'face', 'body']) $(id).hidden = !$(id).hidden;
+  if (e.code === 'Escape' && !e.repeat && !tuning) for (const id of ['fast', 'extra', 'wire', 'film', 'record', 'face', 'body']) $(id).hidden = !$(id).hidden;
 });
 addEventListener('keyup', e => {
   if (e.code === 'Space' && game.state === 'aim' && game.step === 3 && game.aiming) settle();
@@ -2320,6 +2323,46 @@ function film(on) { // the camera panel: open on any screen, so each view can be
 $('film').addEventListener('click', () => { if (!tuning) film(!filming); });
 $('facePanel').addEventListener('keydown', e => { if (e.code !== 'Escape') e.stopPropagation(); }); // arrows and space work the sliders here, not the kick
 
+/* ───────────────────────── Recording ───────────────────────── */
+let recorder = null;
+const reel = document.createElement('canvas'), film2d = reel.getContext('2d'); // what gets recorded: each frame, with the title drawn over it
+function filmFrame() {
+  const k = reel.width / innerWidth, look = getComputedStyle($('menuTitle')), size = parseFloat(look.fontSize) * k, pad = parseFloat(getComputedStyle($('menu')).paddingLeft) * k, w = reel.width, h = reel.height;
+  film2d.globalAlpha = 1; film2d.drawImage(view, 0, 0, w, h);
+  film2d.globalAlpha = getComputedStyle($('menu')).opacity; // fades out with the menu when a game starts
+  film2d.font = look.font.replace(look.fontSize, size + 'px'); film2d.textBaseline = 'alphabetic';
+  const lines = []; for (const word of $('menuTitle').textContent.split(' ')) { const longer = lines.length ? lines.at(-1) + ' ' + word : word; lines.length && film2d.measureText(longer).width <= w - pad * 2 ? lines[lines.length - 1] = longer : lines.push(word); }
+  const top = h - pad - lines.length * size, shade = film2d.createLinearGradient(0, h, 0, top - size * 1.5);
+  shade.addColorStop(0, '#2b1a10b3'); shade.addColorStop(1, '#2b1a1000'); film2d.fillStyle = shade; film2d.fillRect(0, top - size * 1.5, w, h);
+  film2d.fillStyle = look.color; lines.forEach((line, i) => film2d.fillText(line, pad, top + (i + .88) * size));
+}
+function startRecording() { // the picture and title without the buttons, with whatever sound is playing
+  const type = ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4', 'video/webm'].find(t => window.MediaRecorder?.isTypeSupported(t));
+  if (!type || !reel.captureStream) return toast("This browser can't record");
+  reel.width = view.width & ~1; reel.height = view.height & ~1; // MP4 needs even sizes
+  const stream = reel.captureStream(), parts = [], began = Date.now(), ears = audio?.createMediaStreamDestination();
+  if (ears) { audio.out.connect(ears); stream.addTrack(ears.stream.getAudioTracks()[0]); }
+  recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 16e6 });
+  const show = () => { const s = Math.floor((Date.now() - began) / 1000); $('recordText').textContent = `Stop ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const clock = setInterval(show, 250); show();
+  recorder.ondataavailable = e => parts.push(e.data);
+  recorder.onstop = () => {
+    clearInterval(clock); $('recordText').textContent = 'Record video'; if (ears) audio.out.disconnect(ears);
+    stream.getTracks().forEach(t => t.stop());
+    if (!parts.some(p => p.size)) return toast('Too short to save');
+    const mp4 = type.startsWith('video/mp4'), a = document.createElement('a'), url = URL.createObjectURL(new Blob(parts, { type: type.split(';')[0] }));
+    a.href = url; a.download = 'merry-shibmas.' + (mp4 ? 'mp4' : 'webm'); a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast(mp4 ? 'Video saved' : "Saved as WebM: this browser can't make MP4", 2500);
+  };
+  recorder.start();
+}
+function stopRecording() {
+  if (!recorder) return;
+  recorder.stop(); recorder = null;
+}
+$('record').addEventListener('click', () => { recorder ? stopRecording() : startRecording(); $('record').blur(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopRecording(); }); // the picture freezes when the tab is out of sight
+
 /* ───────────────────────── Start ───────────────────────── */
 resize();
 setTimeout(() => { // let the page paint before the sculpting work
@@ -2327,7 +2370,7 @@ setTimeout(() => { // let the page paint before the sculpting work
   setupRound(); go('title');
   orbit = -2.3 + Math.random() * 2.6; tilt = -.25 + Math.random() * .35; // open on a new view each time: anywhere his face shows, from down in the grass to just above him
   placeFriend(); layParty(...game.view);
-  $('play').disabled = $('film').disabled = $('face').disabled = $('body').disabled = false; introduce();
+  $('play').disabled = $('record').disabled = $('film').disabled = $('face').disabled = $('body').disabled = false; introduce();
   let last = performance.now(), slow = 0;
   renderer.setAnimationLoop(now => {
     const ms = now - last, dt = clamp(ms / 1000, 0, .033); last = now;
@@ -2336,6 +2379,7 @@ setTimeout(() => { // let the page paint before the sculpting work
     lawnU.uTime.value = now / 1000;
     frameCamera(dt); update(dt, now / 1000); stepParty(dt, now / 1000);
     renderer.render(scene, camera);
+    if (recorder) filmFrame();
   });
 }, 60);
 </script>
